@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prenatal Gym Log</title>
+<meta name="theme-color" content="#7a4a5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prenatal Gym">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm, used between sets on a phone
+   IDEA a prenatal training logbook: plum band, warm peach marks
+   COLOUR plum band, warm cream ground, deep ink, peach accent, green for done, red only for stop signs
+   TYPE Fraunces + Nunito Sans */
+:root{color-scheme:light dark;--bg:light-dark(#fffaf6,#1c1517);--ink:light-dark(#2b2023,#f6ece9);--mut:light-dark(#6e5b60,#c4b0b5);--line:light-dark(#ecdcd6,#3d2e32);--card:light-dark(#fbf1ec,#271d20);--band:light-dark(#7a4a5c,#4d2b38);--acc:#f4b9a0;--warn:light-dark(#b3261e,#ff8a80);--ok:light-dark(#2f6b4f,#5fae86);--field:light-dark(#ffffff,#1f1719)}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(18px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;letter-spacing:-.01em;line-height:1.1;margin:0}
+h1{font-size:clamp(26px,4.5vw,44px);font-weight:700}
+h2{font-size:26px;font-weight:700}
+h3{font-size:20px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{font:16px "Nunito Sans",sans-serif;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.btn{font:700 15px "Nunito Sans",sans-serif;min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--band)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.main{background:var(--band);border-color:var(--band);color:#fff;min-height:48px;padding:0 22px;font-size:17px}
+.btn.sm{min-height:34px;padding:0 12px;font-size:14px}
+.btn.ghost{border-style:dashed;color:var(--mut)}
+.last,.cue{font-size:14px;color:var(--mut);margin:0}
+
+/* header */
+.hero{background:var(--band);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + clamp(16px,2.5vw,30px));padding-bottom:clamp(14px,2vw,24px)}
+.hero .wrap{display:flex;justify-content:space-between;align-items:flex-start;gap:12px 24px;flex-wrap:wrap}
+.big{font:700 clamp(24px,3.5vw,34px) Fraunces,serif;color:var(--acc);margin:4px 0 0}
+.pi{margin:0;color:#f3e3e8;font-size:15px}
+.langs{display:flex;gap:6px}
+.langs button{font:700 14px "Nunito Sans",sans-serif;min-height:36px;min-width:44px;border-radius:18px;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;cursor:pointer}
+.langs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#2b2023}
+
+/* tabs */
+.tabs{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line);display:flex;padding-left:max(5vw,8px);padding-right:max(5vw,8px)}
+.tabs button{flex:1;max-width:220px;font:700 15px "Nunito Sans",sans-serif;min-height:50px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--mut);cursor:pointer;padding:0 6px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--band)}
+[data-pane][hidden]{display:none!important}
+
+/* today */
+.focuscard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px;font-size:15px}
+.focuscard b{font-family:Fraunces,serif}
+.lab{font-size:14px;color:var(--mut);margin:0 0 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.seg button{font:700 16px "Nunito Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.desc{margin:0 0 6px;color:var(--mut);max-width:70ch}
+.rec{font-weight:700;color:var(--band);margin:0 0 14px;max-width:70ch}
+@media (prefers-color-scheme:dark){.rec{color:var(--acc)}}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.row label,.ci label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.sum{font:600 18px Fraunces,serif;margin:12px 0 16px}
+.sum b{color:var(--band)}
+@media (prefers-color-scheme:dark){.sum b{color:var(--acc)}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.box>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:40px}
+.box>summary::-webkit-details-marker{display:none}
+.box>summary h3{font-size:19px}
+.box>summary .st{font-size:14px;color:var(--mut);text-align:right}
+.box>summary .st b{color:var(--ink)}
+.box[open]>summary .st{display:none}
+.ci{display:grid;grid-template-columns:repeat(auto-fit,minmax(7em,1fr));gap:8px;margin:10px 0}
+.ci input,.ci select{width:100%}
+.signs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:2px 12px;margin:6px 0 0;font-size:14px;line-height:1.25}
+.signs label{display:flex;align-items:center;gap:8px;min-height:34px;color:var(--ink)}
+.signs input{min-height:0;width:20px;height:20px;flex:none;margin:0;accent-color:var(--warn)}
+.verdict{margin:10px 0 0;font-size:15px}
+.cl{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.cl li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px}
+.alert{margin:0 0 14px;padding:12px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--warn);font-size:15px}
+.alert p{margin:0;max-width:80ch}
+.alert.stop{background:light-dark(#fdecea,#3a1c1c)}
+.alert.stop h3{color:var(--warn);margin-bottom:6px}
+.fbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 14px}
+.fbar span{font-size:14px;color:var(--mut)}
+#fhead,#fnav{display:none;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px}
+#fhead b{font:700 18px Fraunces,serif}
+#fnav{margin:14px 0 0}
+#fnav .btn{flex:1;min-height:50px;font-size:17px}
+body.focus .hero,body.focus .tabs{display:none}
+body.focus #p-today>.wrap>*:not(#fhead):not(#cards):not(#fnav){display:none}
+body.focus #fhead,body.focus #fnav{display:flex}
+body.focus #p-today{padding-top:calc(env(safe-area-inset-top,0px) + 16px)}
+body.focus .card h3{font-size:25px}
+body.focus .cards{grid-template-columns:minmax(0,1fr);max-width:640px;margin:0 auto}
+body.focus #fhead,body.focus #fnav{max-width:640px;margin-left:auto;margin-right:auto}
+
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.ch .r{display:flex;gap:6px;align-items:center}
+.demo{font:700 14px "Nunito Sans",sans-serif;color:var(--band);text-decoration:none;border:1.5px solid var(--line);border-radius:20px;min-height:36px;display:inline-flex;align-items:center;padding:0 12px;background:var(--field)}
+@media (prefers-color-scheme:dark){.demo{color:var(--acc)}}
+.tg{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:15px}
+.tag{font-size:13px;font-weight:700;padding:2px 9px;border-radius:10px;white-space:nowrap}
+.k-up{background:var(--acc);color:#2b2023}.k-hold{background:var(--line)}.k-down{background:var(--warn);color:#fff}.k-new{border:1px solid var(--mut)}.k-easy{background:var(--band);color:#fff}
+.tgw{font:700 19px Fraunces,serif;white-space:nowrap}
+.sets{display:grid;gap:6px}
+.set,.shead{display:grid;grid-template-columns:1.3em minmax(0,1fr) minmax(0,1fr) 46px;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
+.set.br,.shead.br{grid-template-columns:1.3em minmax(0,1fr) 46px}
+.shead{font-size:12px;text-align:center}
+.stp{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:var(--field)}
+.stp input{border:0;border-radius:0;min-height:44px;text-align:center;padding:0 2px;width:100%;font-variant-numeric:tabular-nums;font-weight:700}
+.sb{border:0;background:var(--card);color:var(--ink);font:700 22px/1 "Nunito Sans",sans-serif;cursor:pointer;padding:0}
+.sb:active{background:var(--line)}
+.ok{min-height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--field);font:700 20px "Nunito Sans",sans-serif;color:var(--mut);cursor:pointer}
+.set.done .ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.set.done .stp input{color:var(--ok)}
+.feel{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mut);border-top:1px solid var(--line);padding-top:8px}
+.chip{font:600 14px "Nunito Sans",sans-serif;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.swaps{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cf{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.cf .l{display:flex;gap:6px;flex-wrap:wrap}
+details.hx summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:36px;display:flex;align-items:center}
+.hx p{margin:2px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.restlist{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.restlist li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.restlist b{display:block}
+.restlist span{font-size:14px;color:var(--mut)}
+
+/* bottom bar + timer */
+.savebar{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.savebar[hidden]{display:none}
+.savebar .wrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.savebar input{flex:1 1 220px}
+.msg{font-size:14px;color:var(--mut)}
+.timer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;background:var(--band);color:#fff;border-radius:14px;padding:10px 14px;margin:0 auto 10px;max-width:1240px}
+.timer[hidden]{display:none}
+.timer .clock{font:700 34px Fraunces,serif;font-variant-numeric:tabular-nums;grid-row:span 2;min-width:3.2ch}
+.timer.done{background:var(--ok)}
+.timer .tl{font-size:14px;color:#f3e3e8}
+.timer .tp{height:6px;background:rgba(255,255,255,.2);border-radius:3px;overflow:hidden}
+.timer .tp i{display:block;height:100%;background:var(--acc)}
+.timer .tb{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.timer .tb button{min-height:34px;background:transparent;color:#fff;border-color:rgba(255,255,255,.55);padding:0 10px;font-size:14px}
+@media(max-width:600px){.timer{padding:8px 12px}.timer .clock{font-size:30px}.savebar input{flex:1 1 120px}.savebar .btn.main{min-height:44px;padding:0 16px}.msg{font-size:13px;flex-basis:100%}}
+
+/* week */
+.ph{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.pnav{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--mut);flex-wrap:wrap}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:6px;align-content:start}
+.day.today{border-color:var(--band);box-shadow:inset 0 0 0 1px var(--band)}
+.day.sug{border-style:dashed;border-color:var(--band)}
+.dn{font:600 17px Fraunces,serif;display:flex;justify-content:space-between;gap:6px}
+.dn small{font:600 12px "Nunito Sans",sans-serif;color:var(--mut)}
+.day select{width:100%;font-size:15px}
+.use{font:700 15px "Nunito Sans",sans-serif;background:var(--acc);color:#2b2023;border:0;border-radius:10px;min-height:38px;padding:0 10px;cursor:pointer;width:100%}
+.rst{font-size:14px;color:var(--mut)}
+.done-t{color:var(--ok);font-weight:700;font-size:14px}
+.miss{color:var(--warn);font-weight:700;font-size:14px}
+.why{margin:0;font-size:13px;color:var(--mut);line-height:1.35}
+.advice{margin:14px 0 0;max-width:80ch}
+.stats{margin-top:28px;border-top:1px solid var(--line);padding-top:20px;max-width:700px}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;padding-block:4px}
+.bar .t{position:relative;height:12px;background:var(--line);border-radius:6px}
+.bar .f{position:absolute;inset:0 auto 0 0;background:var(--band);border-radius:6px}
+.bar .tgt{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+.wk{font-size:14px;color:var(--mut);margin:4px 0 10px}
+@media(max-width:900px){.days{grid-template-columns:minmax(0,1fr)}.day{grid-template-columns:5.5em minmax(0,1fr) minmax(0,1fr);align-items:center}.day .why{grid-column:1/-1}}
+
+/* history */
+.chart{max-width:700px;margin:10px 0 26px}
+.chart svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.chart select{width:100%;max-width:420px}
+.sess{border-top:1px solid var(--line);padding-top:10px;margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+.sess h3{font-size:18px}
+.sess ul{grid-column:1/-1;margin:0;padding:0;list-style:none;columns:2 300px;column-gap:24px;font-size:15px}
+.sess li{break-inside:avoid;padding:2px 0}
+.data{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+
+/* guide */
+.set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin:12px 0 26px}
+.lib h3{margin:18px 0 6px;font-size:18px}
+.lib .ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:8px 0;border-top:1px solid var(--line)}
+.lib .ex p{margin:0;font-size:14px;color:var(--mut)}
+.lib .ex .acts{grid-row:span 3;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.lib .blk{border-color:var(--warn);color:var(--warn)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 28px;margin-top:12px}
+.rules p{margin:0;font-size:15px;color:var(--mut)}.rules b{color:var(--ink)}
+.safety ul{margin:8px 0 0;padding-left:20px;color:var(--mut);font-size:15px;columns:2 280px;column-gap:28px}
+.safety h3{margin-top:22px}
+.foot{font-size:14px;color:var(--mut);margin-top:16px;max-width:80ch}
+</style>
+</head>
+<body>
+
+<header class="hero band"><div class="wrap">
+  <div>
+    <h1 data-es="Bitácora de gimnasio prenatal">Prenatal Gym Log</h1>
+    <p class="big" id="pweek"></p>
+    <p class="pi" id="pinfo"></p>
+  </div>
+  <div class="langs" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="es">ES</button></div>
+</div></header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="today" data-es="Hoy">Today</button>
+  <button role="tab" data-tab="week" data-es="Semana">Week</button>
+  <button role="tab" data-tab="hist" data-es="Historial">History</button>
+  <button role="tab" data-tab="guide" data-es="Guía">Guide</button>
+</nav>
+
+<main>
+<section class="band" id="p-today" data-pane="today"><div class="wrap">
+  <p class="focuscard" id="pfocus"></p>
+  <div class="pick">
+    <p class="lab"><span data-es="Sesión de hoy">Today's session</span> <button class="btn sm" id="sugday" data-es="Sugerir descanso o entrenamiento">Suggest rest or workout</button></p>
+    <div class="seg" id="tpl"></div>
+    <p class="desc" id="desc"></p>
+    <p class="rec" id="rec" hidden></p>
+    <p class="lab" id="minlab" data-es="Tiempo en el gimnasio">Time in the gym</p>
+    <div class="seg" id="mins"></div>
+    <div class="row"><label for="date"><span data-es="Fecha">Date</span><input type="date" id="date"></label></div>
+    <p class="sum" id="sum"></p>
+  </div>
+  <details class="box" id="cibox">
+    <summary><h3 data-es="Revisión antes de entrenar">Check-in before training</h3><span class="st" id="cisum"></span></summary>
+    <div class="ci">
+      <label for="ci-sleep"><span data-es="Sueño (h)">Sleep h</span><input id="ci-sleep" type="number" inputmode="decimal" step="0.25"></label>
+      <label for="ci-energy"><span data-es="Energía">Energy</span><select id="ci-energy"></select></label>
+      <label for="ci-pain"><span data-es="Dolor pélvico o de espalda 0–10">Pelvic or back pain 0–10</span><input id="ci-pain" type="number" inputmode="numeric" min="0" max="10"></label>
+    </div>
+    <p class="last"><b data-es="¿Alguno de estos hoy?">Any of these today?</b></p>
+    <div class="signs" id="signs"></div>
+    <p class="verdict" id="ready"></p>
+  </details>
+  <div id="alert"></div>
+  <details class="box" id="cbox">
+    <summary><h3 data-es="Cardio de hoy">Cardio today</h3><span class="st" id="csum"></span></summary>
+    <p class="last" data-es="Caminata, bici fija o natación cuentan para los 150 minutos por semana. Ritmo en el que todavía puedas platicar.">Walking, stationary bike or swimming all count toward 150 minutes a week. Keep a pace where talking is still easy.</p>
+    <ul class="cl" id="clist"></ul>
+    <div class="row"><select id="ctype" aria-label="Type"></select><input id="cmin" type="number" inputmode="numeric" min="1" max="300" style="width:7em" placeholder="min" aria-label="Minutes"><button class="btn" id="cadd" data-es="Agregar">Add</button></div>
+  </details>
+  <div class="fbar" id="fbar"><button class="btn main" id="fstart" data-es="Empezar modo enfoque">Start focus mode</button><span data-es="Un ejercicio a la vez, pasa solo al siguiente y la pantalla no se apaga.">One exercise at a time, moves on by itself, screen stays on.</span></div>
+  <div id="fhead"><b id="fpos"></b><button class="btn" id="fexit" data-es="Salir">Exit</button></div>
+  <div class="cards" id="cards"></div>
+  <div id="fnav"><button class="btn" id="fprev" data-es="Anterior">Previous</button><button class="btn main" id="fnext"></button></div>
+</div></section>
+
+<section class="band" data-pane="week" hidden><div class="wrap">
+  <div class="ph"><h2 id="ptitle"></h2><div class="pnav"><span id="prange"></span><button class="btn" data-wk="-1" data-es="Semana anterior">Previous week</button><button class="btn" data-wk="1" data-es="Semana siguiente">Next week</button></div></div>
+  <div class="days" id="days"></div>
+  <p class="advice" id="advice"></p>
+  <div class="stats">
+    <h2 id="wtitle"></h2>
+    <p class="wk" id="wsub"></p>
+    <div id="bars"></div>
+    <p class="wk" id="wextra"></p>
+  </div>
+</div></section>
+
+<section class="band" data-pane="hist" hidden><div class="wrap">
+  <h2 data-es="Progreso">Progress</h2>
+  <div class="chart"><p class="lab" data-es="Elige un ejercicio">Pick an exercise</p><select id="pex" aria-label="Exercise"></select><div id="pchart"></div><p class="last" id="ptxt"></p></div>
+  <h2 data-es="Sesiones recientes">Recent sessions</h2>
+  <div id="hist"></div>
+  <div class="data"><button class="btn" id="export" data-es="Descargar respaldo">Download a backup</button><label class="btn" style="display:inline-flex;align-items:center"><span data-es="Restaurar respaldo">Restore a backup</span><input type="file" id="import" accept="application/json" hidden></label></div>
+  <p class="foot" data-es="Todo se guarda en este navegador, en este teléfono. Descarga un respaldo de vez en cuando para no perder nada si se borran los datos del navegador.">Everything is saved in this browser on this phone. Download a backup now and then so nothing is lost if the browser data gets cleared.</p>
+</div></section>
+
+<section class="band" data-pane="guide" hidden><div class="wrap">
+  <h2 data-es="Ajustes">Settings</h2>
+  <div class="set-grid">
+    <div class="box">
+      <h3 data-es="Fechas del embarazo">Pregnancy dates</h3>
+      <div class="ci">
+        <label for="ref-date"><span data-es="En esta fecha">On this date</span><input type="date" id="ref-date"></label>
+        <label for="ref-w"><span data-es="Semanas">Weeks</span><input type="number" id="ref-w" inputmode="numeric" min="0" max="42"></label>
+        <label for="ref-d"><span data-es="Días">Days</span><input type="number" id="ref-d" inputmode="numeric" min="0" max="6"></label>
+      </div>
+    </div>
+    <div class="box">
+      <h3 data-es="Instalar como app">Install as an app</h3>
+      <p class="last" id="insttxt"></p>
+      <div class="data"><button class="btn" id="install" hidden data-es="Instalar">Install</button></div>
+    </div>
+  </div>
+
+  <h2 data-es="Ejercicios">Exercise library</h2>
+  <p class="last" data-es="Si su médico o partera descarta un ejercicio, márcalo como bloqueado y desaparece de todas las sesiones. Los ejercicios bloqueados por abombamiento del vientre también aparecen aquí.">If her doctor or midwife rules an exercise out, block it here and it disappears from every session. Exercises swapped out for belly doming show up here too.</p>
+  <div class="lib" id="lib"></div>
+
+  <h2 style="margin-top:30px" data-es="Cómo decide">How it decides</h2>
+  <div class="rules" data-lang-block="en">
+    <p><b>Healthy pregnancy first.</b> The goal is to stay strong, ease back pain and feel good, not to set records. Every exercise here is one commonly recommended in pregnancy; anything doubtful was left out.</p>
+    <p><b>Week aware.</b> Counted from 18 weeks on 4 December 2026 (change it in Settings). Low step-ups end after week 27, split squats and Romanian deadlifts after week 33, suitcase carries after 36, pull-throughs after 40. From week 28 sessions also end with pelvic floor release breathing, practice for letting go during birth.</p>
+    <p><b>Six options.</b> Upper, Lower, Full body, Push, Pull or Rest. Push pairs chest, shoulders and triceps with squats; Pull pairs back and biceps with hips and hamstrings.</p>
+    <p><b>Suggest rest or workout.</b> Set a day to Suggest and the app decides: 3 workouts a week until week 33, 2 after, no more than two in a row, at least 2 rest days, never the same session two days running. A check-in that says rest turns today into rest.</p>
+    <p><b>Breathing and pelvic floor every session.</b> Each gym day opens with breathing and a gentle pelvic floor lift. Never cut for time.</p>
+    <p><b>Effort.</b> Stop with 2 to 3 reps left in the second trimester, 3 or more in the third. She should be able to talk in short sentences. Never to failure.</p>
+    <p><b>Breathe out on the effort.</b> No breath holding or bearing down. If she has to hold her breath to finish a rep, the weight is too heavy.</p>
+    <p><b>How it felt.</b> Tap Easy, Okay or Hard on each exercise. Weight only goes up when every set reached the top of the range and it did not feel hard. Hard means repeat the same next time. From week 28 loads only hold or come down.</p>
+    <p><b>Belly doming.</b> If the middle of the belly bulges or forms a ridge during an exercise, tap "Belly domed?" twice. That exercise is swapped for another one until she allows it again in the exercise library.</p>
+    <p><b>Doctor's limits.</b> Any exercise can be blocked in the exercise library and it won't appear again.</p>
+    <p><b>Check-in.</b> Any warning sign stops the session and means calling her doctor or midwife. Under 6 h of sleep, low energy, or pelvic or back pain of 4 or more each count as a flag: two make an easy day, three suggest rest. Pain of 4 or more also swaps out single-leg work.</p>
+    <p><b>Logging a set.</b> The + and − buttons change weight and reps; the first tap fills in the target. ✓ logs the set (blank boxes take the target) and starts the rest timer.</p>
+    <p><b>Rest timer.</b> 90 seconds after big lifts, 60 after smaller ones, 30 after breathing work, 30 seconds more from week 28. Beeps and vibrates when rest is over.</p>
+    <p><b>Focus mode.</b> One exercise at a time with big buttons. When every set of an exercise is logged and the rest ends, it moves to the next one. The screen stays on.</p>
+    <p><b>Active minutes.</b> About 150 minutes of moderate activity a week. Gym sessions and cardio logged on any day count.</p>
+    <p><b>Sets per week.</b> Hard sets per area with a line at 8, plenty for keeping strength in pregnancy.</p>
+    <p><b>Time.</b> The list cuts from the bottom when time is short; from week 34 sessions run about 20% shorter. Warm-up is 5 to 8 minutes of walking or easy cycling.</p>
+  </div>
+  <div class="rules" data-lang-block="es" hidden>
+    <p><b>Primero, un embarazo sano.</b> La meta es mantenerse fuerte, aliviar el dolor de espalda y sentirse bien, no romper récords. Todos los ejercicios son de los que se recomiendan comúnmente en el embarazo; lo dudoso se dejó fuera.</p>
+    <p><b>Según la semana.</b> Se cuenta desde 18 semanas el 4 de diciembre de 2026 (cámbialo en Ajustes). La subida a escalón bajo termina después de la semana 27, la sentadilla dividida y el peso muerto rumano después de la 33, la caminata con maleta después de la 36 y el pull-through después de la 40. Desde la semana 28 las sesiones terminan con respiración para relajar el piso pélvico, práctica para soltar durante el parto.</p>
+    <p><b>Seis opciones.</b> Tren superior, tren inferior, cuerpo completo, empuje, jalón o descanso. Empuje junta pecho, hombros y tríceps con sentadillas; jalón junta espalda y bíceps con cadera e isquiotibiales.</p>
+    <p><b>Sugerir descanso o entrenamiento.</b> Pon un día en Sugerir y la app decide: 3 entrenamientos por semana hasta la semana 33 y 2 después, no más de dos seguidos, al menos 2 días de descanso y nunca la misma sesión dos días seguidos. Si la revisión dice descansar, hoy se vuelve descanso.</p>
+    <p><b>Respiración y piso pélvico en cada sesión.</b> Cada día de gimnasio empieza con respiración y una elevación suave del piso pélvico. Nunca se recorta por tiempo.</p>
+    <p><b>Esfuerzo.</b> Detente con 2 o 3 repeticiones de sobra en el segundo trimestre y 3 o más en el tercero. Debe poder hablar en frases cortas. Nunca al fallo.</p>
+    <p><b>Exhala en el esfuerzo.</b> Sin aguantar la respiración ni pujar. Si tiene que aguantar la respiración para terminar una repetición, el peso es demasiado.</p>
+    <p><b>Cómo se sintió.</b> Toca Fácil, Normal o Difícil en cada ejercicio. El peso solo sube cuando todas las series llegaron al tope del rango y no se sintió difícil. Difícil significa repetir lo mismo la próxima vez. Desde la semana 28 las cargas solo se mantienen o bajan.</p>
+    <p><b>Abombamiento del vientre.</b> Si el centro del vientre se abomba o forma una cresta durante un ejercicio, toca "¿Se abombó el vientre?" dos veces. Ese ejercicio se cambia por otro hasta que lo vuelva a permitir en la lista de ejercicios.</p>
+    <p><b>Límites del médico.</b> Cualquier ejercicio se puede bloquear en la lista de ejercicios y ya no aparece.</p>
+    <p><b>Revisión.</b> Cualquier señal de alarma detiene la sesión y significa llamar a su médico o partera. Menos de 6 h de sueño, poca energía o dolor pélvico o de espalda de 4 o más cuentan como alerta: dos hacen un día ligero y tres sugieren descansar. Dolor de 4 o más también quita el trabajo a una pierna.</p>
+    <p><b>Registrar una serie.</b> Los botones + y − cambian peso y repeticiones; el primer toque pone el objetivo. ✓ registra la serie (las casillas vacías toman el objetivo) e inicia el temporizador de descanso.</p>
+    <p><b>Temporizador.</b> 90 segundos después de ejercicios grandes, 60 después de los pequeños, 30 después de la respiración y 30 segundos más desde la semana 28. Suena y vibra al terminar.</p>
+    <p><b>Modo enfoque.</b> Un ejercicio a la vez con botones grandes. Cuando todas las series están registradas y termina el descanso, pasa al siguiente. La pantalla no se apaga.</p>
+    <p><b>Minutos activos.</b> Unos 150 minutos de actividad moderada por semana. Cuentan el gimnasio y el cardio registrado cualquier día.</p>
+    <p><b>Series por semana.</b> Series por zona con una línea en 8, suficiente para mantener la fuerza en el embarazo.</p>
+    <p><b>Tiempo.</b> La lista se recorta desde abajo si falta tiempo; desde la semana 34 las sesiones duran cerca de 20% menos. El calentamiento es de 5 a 8 minutos caminando o en bici suave.</p>
+  </div>
+  <div class="safety" data-lang-block="en">
+    <h3>Always left out</h3>
+    <ul><li>Anything lying flat on the back (bench press, glute bridges, crunches, dead bugs)</li><li>Anything lying face down (lying leg curl, chest-supported row)</li><li>Jumps, hops and other ballistic moves</li><li>Sit-ups, crunches, front planks, ab wheel, hanging leg raises</li><li>Heavy barbell squats and deadlifts, maxing out, breath holding</li><li>Pull-ups, dips and anything hanging</li><li>Twisting under load, wood chops</li><li>Moves with a real risk of falling or of a hit to the belly</li><li>Hot, stuffy rooms or training while overheated</li></ul>
+    <h3>Stop and call her doctor or midwife</h3>
+    <ul><li>Vaginal bleeding</li><li>Fluid leaking</li><li>Regular painful contractions</li><li>Belly pain</li><li>Dizziness or feeling faint</li><li>Chest pain</li><li>Headache</li><li>Short of breath before starting</li><li>Muscle weakness affecting balance</li><li>Calf pain or swelling</li></ul>
+    <p class="foot">This log follows general guidance for healthy, uncomplicated pregnancies. Check with her doctor or midwife before using it, and follow their advice over anything here. Demo buttons open a video search; pick a video from a qualified trainer or physiotherapist.</p>
+  </div>
+  <div class="safety" data-lang-block="es" hidden>
+    <h3>Siempre se dejan fuera</h3>
+    <ul><li>Todo lo que sea acostada boca arriba (press de banca, puente de glúteo, abdominales, dead bug)</li><li>Todo lo que sea boca abajo (curl femoral acostada, remo con pecho apoyado)</li><li>Saltos, brincos y otros movimientos balísticos</li><li>Abdominales, crunches, plancha frontal, rueda abdominal, elevaciones colgada</li><li>Sentadilla y peso muerto pesados con barra, máximos, aguantar la respiración</li><li>Dominadas, fondos y todo lo que sea colgarse</li><li>Giros con carga, leñador</li><li>Movimientos con riesgo real de caída o de golpe al vientre</li><li>Lugares calurosos o entrenar con sobrecalentamiento</li></ul>
+    <h3>Detente y llama a su médico o partera</h3>
+    <ul><li>Sangrado vaginal</li><li>Salida de líquido</li><li>Contracciones dolorosas regulares</li><li>Dolor de vientre</li><li>Mareo o sensación de desmayo</li><li>Dolor de pecho</li><li>Dolor de cabeza</li><li>Falta de aire antes de empezar</li><li>Debilidad muscular que afecta el equilibrio</li><li>Dolor o hinchazón en la pantorrilla</li></ul>
+    <p class="foot">Esta bitácora sigue recomendaciones generales para embarazos sanos y sin complicaciones. Consulta con su médico o partera antes de usarla y sigue su consejo por encima de cualquier cosa aquí. Los botones de demostración abren una búsqueda de videos; elige uno de un entrenador o fisioterapeuta calificado.</p>
+  </div>
+</div></section>
+</main>
+
+<div class="savebar" id="savebar">
+<div class="timer" id="timer" role="timer" aria-live="polite" hidden><span class="clock" id="tclock">1:30</span><span class="tl" id="tlabel"></span><span class="tp"><i id="tbar"></i></span><div class="tb"><button class="btn" data-tadd="-15">−15 s</button><button class="btn" data-tadd="15">+15 s</button><button class="btn" id="tpause"></button><button class="btn" id="tskip"></button><button class="btn" id="tsound"></button></div></div>
+<div class="wrap" id="saverow">
+  <input id="note" aria-label="Session note">
+  <button class="btn main" id="save" data-es="Guardar">Save</button>
+  <span class="msg" id="msg"></span>
+</div></div>
+
+<script>
+{
+const KEY='prenatal-gym-v1',DKEY='prenatal-gym-draft',LKEY='prenatal-gym-lang',SKEY='prenatal-gym-sound';
+const DEF_REF={date:'2026-12-04',w:18,d:0};
+let LANG='en';try{LANG=localStorage.getItem(LKEY)||((navigator.language||'').toLowerCase().startsWith('es')?'es':'en')}catch(e){}
+const L=(en,es)=>LANG==='es'?es:en;
+const LOC=()=>LANG==='es'?'es-MX':'en-US';
+
+/* slot: [en, es, minutes per set] */
+const S={breath:['Breathing and pelvic floor','Respiración y piso pélvico',1.5],squat:['Squat','Sentadilla',2.5],legext:['Quads','Cuádriceps',2],hinge:['Hip hinge','Bisagra de cadera',2.5],glute:['Glutes','Glúteos',2],single:['Single leg, supported','Una pierna, con apoyo',2.5],abductor:['Side hip','Cadera lateral',2],hamcurl:['Hamstrings','Isquiotibiales',2],calf:['Calves','Pantorrillas',1.5],hpress:['Chest press','Press de pecho',2.5],hrow:['Row','Remo',2.5],vpull:['Pulldown','Jalón',2.5],vpress:['Shoulder press','Press de hombro',2.5],lateral:['Side shoulders','Hombro lateral',2],upback:['Upper back and posture','Espalda alta y postura',2],biceps:['Biceps','Bíceps',2],triceps:['Triceps','Tríceps',2],core:['Core, pregnancy safe','Core seguro en embarazo',2],release:['Pelvic floor release','Relajar el piso pélvico',1.5]};
+const sn=s=>L(S[s][0],S[s][1]);
+const PROT=new Set(['breath','release']);
+/* [id, slot, unit, lo, hi, increment, last week, first week, asymmetric, name en, name es, cue en, cue es] */
+const RAW=[
+['pf_breath','breath','br',6,10,0,42,0,0,'Breathing with pelvic floor lift','Respiración con elevación del piso pélvico','Sit tall on a bench or ball. Breathe in and let belly and pelvic floor relax; breathe out and gently lift the pelvic floor. Reps = breaths.','Siéntate derecha en un banco o pelota. Inhala y deja que el abdomen y el piso pélvico se relajen; exhala y eleva suavemente el piso pélvico. Reps = respiraciones.'],
+['kegel_hold','breath','sec',5,10,0,42,0,0,'Pelvic floor holds','Sostener el piso pélvico','Lift and hold, then relax fully for as long as you held. Reps box = seconds held.','Eleva y sostén, luego relaja por completo el mismo tiempo. Casilla de reps = segundos sostenidos.'],
+['pf_release','release','br',6,10,0,42,28,0,'Pelvic floor release, supported squat','Relajar el piso pélvico en sentadilla con apoyo','Sit low on a yoga block or step, holding a rack. Breathe in slowly and let the pelvic floor soften and drop; no pushing. Practice for birth. Reps = breaths.','Siéntate bajo en un bloque o escalón, sujeta un rack. Inhala lento y deja que el piso pélvico se suelte y baje; sin pujar. Práctica para el parto. Reps = respiraciones.'],
+['af_release','release','br',6,10,0,42,28,0,'Pelvic floor release on all fours','Relajar el piso pélvico en cuatro apoyos','Hands and knees, knees wide. Breathe in and let belly and pelvic floor relax fully. Reps = breaths.','Manos y rodillas, rodillas separadas. Inhala y deja que el abdomen y el piso pélvico se relajen por completo. Reps = respiraciones.'],
+['goblet_box','squat','kg',8,12,2,42,0,0,'Goblet squat to a box','Sentadilla goblet a un cajón','Sit back to a bench and stand up breathing out. The box keeps depth and balance steady.','Siéntate hacia atrás a un banco y levántate exhalando. El cajón mantiene la profundidad y el equilibrio.'],
+['db_box_squat','squat','kge',8,12,1,42,0,0,'Dumbbell squat to a box','Sentadilla con mancuernas a un cajón','Dumbbells at your sides, sit to a bench, stand tall.','Mancuernas a los lados, siéntate al banco y levántate derecha.'],
+['bw_box_squat','squat','bw',10,15,0,42,0,0,'Box squat, bodyweight','Sentadilla a un cajón sin peso','Arms forward for balance. Breathe out on the way up.','Brazos al frente para el equilibrio. Exhala al subir.'],
+['leg_ext','legext','stack',10,15,1,42,0,0,'Leg extension','Extensión de pierna','Smooth, no jerking at the top.','Suave, sin jalones arriba.'],
+['db_rdl','hinge','kge',8,12,1,33,0,0,'Dumbbell Romanian deadlift','Peso muerto rumano con mancuernas','Light. Hips back, dumbbells slide down to just below the knee, flat back, breathe out standing up.','Ligero. Cadera atrás, las mancuernas bajan hasta justo debajo de la rodilla, espalda recta, exhala al subir.'],
+['pullthrough','hinge','stack',10,15,1,40,0,0,'Cable pull-through','Pull-through en polea','Face away from the cable, rope between the legs, hinge back and squeeze the glutes to stand.','De espaldas a la polea, cuerda entre las piernas, inclínate desde la cadera y aprieta los glúteos para subir.'],
+['cable_kick','glute','stack',10,15,1,42,0,0,'Standing cable glute kickback','Patada de glúteo de pie en polea','Hold the frame, small range, no arching the lower back. Reps per side.','Sujétate del marco, rango corto, sin arquear la espalda baja. Reps por lado.'],
+['band_kick','glute','bw',12,15,0,42,0,0,'Standing banded kickback','Patada de glúteo de pie con liga','Hold a wall. Reps per side.','Apóyate en la pared. Reps por lado.'],
+['split_sup','single','kge',8,10,1,33,0,1,'Split squat, holding a rack','Sentadilla dividida sujeta a un rack','Short range, one hand on a rack. Reps per leg.','Rango corto, una mano en el rack. Reps por pierna.'],
+['step_low','single','bw',8,12,0,27,0,1,'Low step-up, holding a rail','Subida a escalón bajo sujeta a un barandal','Low step, about 20 cm. Reps per leg.','Escalón bajo, unos 20 cm. Reps por pierna.'],
+['clam','abductor','bw',12,20,0,42,0,0,'Side-lying clamshell','Almeja acostada de lado','Lying on your side is a good position in pregnancy. A pillow under the bump helps. Reps per side.','Acostarse de lado es buena posición en el embarazo. Una almohada bajo el vientre ayuda. Reps por lado.'],
+['sl_abd','abductor','bw',12,20,0,42,0,0,'Side-lying leg raise','Elevación de pierna acostada de lado','Lift the top leg slightly behind you, toes forward. Reps per side.','Sube la pierna de arriba un poco hacia atrás, punta al frente. Reps por lado.'],
+['abd_machine','abductor','stack',12,15,1,42,0,0,'Seated hip abduction machine','Máquina de abducción sentada','Comfortable range, slow.','Rango cómodo, lento.'],
+['band_walk','abductor','bw',10,15,0,42,0,0,'Banded side walk','Caminata lateral con liga','Band above the knees, small steps. Steps per side.','Liga arriba de las rodillas, pasos cortos. Pasos por lado.'],
+['seated_curl','hamcurl','stack',10,15,1,42,0,0,'Seated leg curl','Curl femoral sentada','Seated only, never the face-down version.','Solo sentada, nunca boca abajo.'],
+['calf_raise','calf','bw',12,20,0,42,0,0,'Standing calf raise, holding support','Elevación de talones de pie con apoyo','Slow up and down. Hold a dumbbell once 20 is easy.','Sube y baja lento. Toma una mancuerna cuando 20 sea fácil.'],
+['seated_calf','calf','stack',12,15,1,42,0,0,'Seated calf raise','Elevación de talones sentada','',''],
+['incline_db','hpress','kge',8,12,1,42,0,0,'Incline dumbbell press','Press inclinado con mancuernas','Bench at 30 to 45 degrees, never flat. Breathe out as you press.','Banco a 30 o 45 grados, nunca plano. Exhala al empujar.'],
+['machine_chest','hpress','stack',10,12,1,42,0,0,'Seated chest press machine','Press de pecho en máquina sentada','Back upright against the pad.','Espalda recta contra el respaldo.'],
+['incline_pu','hpress','bw',8,15,0,42,0,0,'Incline push-up on a bench','Lagartija inclinada en un banco','Hands on a bench or wall, body in one line.','Manos en un banco o pared, cuerpo en línea.'],
+['cable_row','hrow','stack',10,12,1,42,0,0,'Seated cable row','Remo sentada en polea','Sit tall, elbows back, shoulders down.','Siéntate derecha, codos atrás, hombros abajo.'],
+['db_row_bench','hrow','kg',10,12,1,42,0,0,'One-arm dumbbell row, hand on bench','Remo a un brazo con mancuerna, mano en el banco','Stand with one hand on a bench, flat back. Reps per side.','De pie con una mano en el banco, espalda recta. Reps por lado.'],
+['band_row','hrow','bw',12,15,0,42,0,0,'Band row','Remo con liga','Anchor at chest height, squeeze the shoulder blades.','Ancla a la altura del pecho, junta los omóplatos.'],
+['pulldown','vpull','stack',10,12,1,42,0,0,'Lat pulldown','Jalón al pecho','Pull to the upper chest, no leaning back.','Jala al pecho alto, sin echarte atrás.'],
+['sa_pulldown','vpull','stack',10,12,1,42,0,0,'Single-arm cable pulldown','Jalón a un brazo en polea','Seated. Reps per side.','Sentada. Reps por lado.'],
+['seated_db_ohp','vpress','kge',8,12,1,42,0,0,'Seated dumbbell shoulder press, back supported','Press de hombro sentada con mancuernas, espalda apoyada','Bench upright, back on the pad, ribs down. Keep it light.','Banco vertical, espalda en el respaldo, costillas abajo. Ligero.'],
+['machine_ohp','vpress','stack',10,12,1,42,0,0,'Machine shoulder press','Press de hombro en máquina','Back against the pad.','Espalda contra el respaldo.'],
+['seated_lat','lateral','kge',12,15,1,42,0,0,'Seated dumbbell lateral raise','Elevación lateral sentada con mancuernas','Light, lead with the elbows.','Ligero, guía con los codos.'],
+['cable_lat','lateral','stack',12,15,1,42,0,0,'Cable lateral raise','Elevación lateral en polea','',''],
+['face_pull','upback','stack',12,15,1,42,0,0,'Face pull','Face pull (jalón a la cara)','Helps posture as the chest and bump grow.','Ayuda a la postura mientras crecen el pecho y el vientre.'],
+['band_pa','upback','bw',15,20,0,42,0,0,'Band pull-apart','Separación de liga','Arms straight, squeeze the shoulder blades.','Brazos estirados, junta los omóplatos.'],
+['rev_pec','upback','stack',12,15,1,42,0,0,'Reverse pec deck','Pec deck inverso','Chest against the pad, sitting upright.','Pecho contra el respaldo, sentada derecha.'],
+['seated_curl_db','biceps','kge',10,12,1,42,0,0,'Seated dumbbell curl','Curl de bíceps sentada con mancuernas','Practice for carrying the baby.','Práctica para cargar al bebé.'],
+['hammer','biceps','kge',10,12,1,42,0,0,'Seated hammer curl','Curl martillo sentada','',''],
+['cable_curl','biceps','stack',10,15,1,42,0,0,'Cable curl','Curl en polea','Stand tall, ribs down.','De pie derecha, costillas abajo.'],
+['pushdown','triceps','stack',10,15,1,42,0,0,'Rope pushdown','Extensión de tríceps con cuerda','Stand tall, ribs down.','De pie derecha, costillas abajo.'],
+['seated_oh','triceps','kg',10,12,1,42,0,0,'Seated overhead dumbbell extension','Extensión de tríceps sobre la cabeza, sentada','One dumbbell, back supported.','Una mancuerna, espalda apoyada.'],
+['bird_dog','core','bw',6,10,0,42,0,0,'Bird dog','Bird dog (cuatro apoyos)','Hands and knees, reach the opposite arm and leg, slow. Reps per side.','Manos y rodillas, estira brazo y pierna contrarios, lento. Reps por lado.'],
+['pallof','core','stack',10,12,1,42,0,0,'Pallof press','Press Pallof','Standing, resist the twist, breathe out as you press.','De pie, resiste el giro, exhala al empujar.'],
+['suitcase','core','kg',20,40,1,36,0,0,'Suitcase carry','Caminata con maleta','Light dumbbell in one hand, walk tall. Reps box = seconds per side.','Mancuerna ligera en una mano, camina derecha. Casilla de reps = segundos por lado.']];
+const EX={};RAW.forEach(([id,s,u,lo,hi,inc,mx,mn,a,ne,ns,ce,cs])=>EX[id]={id,s,u,lo,hi,inc,mx,mn,a:!!a,ne,ns,ce,cs});
+const nm=e=>L(e.ne,e.ns),cueOf=e=>L(e.ce,e.cs);
+const T={
+U:{n:['Upper','Tren superior'],d:['Chest, back, shoulders and arms, all seated or standing. Good for posture and for carrying the baby later.','Pecho, espalda, hombros y brazos, todo sentada o de pie. Bueno para la postura y para cargar al bebé después.'],s:[['breath',2],['hpress',3],['hrow',3],['vpull',3],['upback',2],['vpress',2],['lateral',2],['biceps',2],['triceps',2],['core',2],['release',1]]},
+L:{n:['Lower','Tren inferior'],d:['Squats to a box, hip hinge, glutes and side hips. Strong hips and glutes ease back and pelvic pain.','Sentadilla a un cajón, bisagra de cadera, glúteos y cadera lateral. Cadera y glúteos fuertes alivian el dolor de espalda y pelvis.'],s:[['breath',2],['squat',3],['hinge',3],['glute',2],['abductor',2],['single',2],['hamcurl',2],['legext',2],['calf',2],['core',2],['release',1]]},
+F:{n:['Full body','Cuerpo completo'],d:['A bit of everything in one session. The best pick in weeks with only one or two gym days.','Un poco de todo en una sesión. La mejor opción en semanas con uno o dos días de gimnasio.'],s:[['breath',2],['squat',3],['hpress',3],['hrow',3],['hinge',2],['vpull',2],['abductor',2],['upback',2],['core',2],['release',1]]},
+P:{n:['Push','Empuje'],d:['Chest, shoulders and triceps with squats and quads.','Pecho, hombros y tríceps con sentadillas y cuádriceps.'],s:[['breath',2],['hpress',3],['squat',3],['vpress',3],['legext',2],['lateral',2],['triceps',2],['calf',2],['core',2],['release',1]]},
+Q:{n:['Pull','Jalón'],d:['Back and biceps with hips, glutes and hamstrings.','Espalda y bíceps con cadera, glúteos e isquiotibiales.'],s:[['breath',2],['hrow',3],['hinge',3],['vpull',3],['hamcurl',2],['upback',2],['glute',2],['biceps',2],['abductor',2],['core',2],['release',1]]},
+R:{n:['Rest','Descanso'],d:['A recovery day. An easy walk, breathing and gentle mobility, nothing hard.','Día de recuperación. Una caminata tranquila, respiración y movilidad suave, nada pesado.'],s:[]}};
+const tn=k=>L(...T[k].n),td=k=>L(...T[k].d);
+const MUS={squat:{Legs:1,Hips:.5},legext:{Legs:1},single:{Legs:1,Hips:.5},hinge:{Hamstrings:1,Hips:.5},glute:{Hips:1},abductor:{Hips:1},hamcurl:{Hamstrings:1},calf:{Legs:.5},hpress:{Chest:1,Arms:.5},hrow:{Back:1,Arms:.5},vpull:{Back:1,Arms:.5},vpress:{Shoulders:1,Arms:.5},lateral:{Shoulders:1},upback:{Back:.5,Shoulders:.5},biceps:{Arms:1},triceps:{Arms:1},core:{Core:1},breath:{Pelvic:1},release:{Pelvic:1}};
+const GROUPS={Legs:['Legs','Piernas'],Hips:['Glutes and hips','Glúteos y cadera'],Hamstrings:['Hamstrings','Isquiotibiales'],Chest:['Chest','Pecho'],Back:['Back','Espalda'],Shoulders:['Shoulders','Hombros'],Arms:['Arms','Brazos'],Core:['Core','Core'],Pelvic:['Pelvic floor','Piso pélvico']};
+const SIGNS=[['Vaginal bleeding','Sangrado vaginal'],['Fluid leaking','Salida de líquido'],['Regular painful contractions','Contracciones dolorosas regulares'],['Belly pain','Dolor de vientre'],['Dizziness or feeling faint','Mareo o sensación de desmayo'],['Chest pain','Dolor de pecho'],['Headache','Dolor de cabeza'],['Short of breath before starting','Falta de aire antes de empezar'],['Weakness affecting balance','Debilidad que afecta el equilibrio'],['Calf pain or swelling','Dolor o hinchazón en la pantorrilla']];
+const CT={walk:['Walk','Caminata'],bike:['Stationary bike','Bici fija'],swim:['Swimming','Natación'],other:['Other','Otro']};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
+const nice=s=>new Date(s+'T12:00').toLocaleDateString(LOC(),{weekday:'short',month:'short',day:'numeric'});
+const short=s=>new Date(s+'T12:00').toLocaleDateString(LOC(),{weekday:'short',day:'numeric'});
+const tiny=s=>new Date(s+'T12:00').toLocaleDateString(LOC(),{month:'short',day:'numeric'});
+const longD=s=>new Date(s+'T12:00').toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'});
+const addD=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
+const diffD=(a,b)=>Math.round((new Date(a+'T12:00')-new Date(b+'T12:00'))/864e5);
+const monOf=s=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)};
+const week7=ws=>[...Array(7)].map((_,i)=>addD(ws,i));
+const r1=x=>Math.round(x*10)/10,r2=x=>Math.round(x*100)/100;
+const TODAY=iso(new Date());
+
+/* state */
+let st={sessions:[],weeks:{},checks:{},swaps:{},cardio:{},blocked:{},ref:{...DEF_REF}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st={...st,...s,ref:{...DEF_REF,...(s.ref||{})}}}catch(e){}
+function migrate(){
+  st.cardio=st.cardio||{};st.blocked=st.blocked||{};st.swaps=st.swaps||{};st.weeks=st.weeks||{};st.checks=st.checks||{};st.sessions=st.sessions||[];
+  if(st.walks){for(const d in st.walks)if(+st.walks[d]>0&&!(st.cardio[d]||[]).length)st.cardio[d]=[{type:'walk',min:+st.walks[d]}];delete st.walks}
+  st.sessions=st.sessions.filter(s=>{if(s.plan!=='R')return true;if(+s.minutes>0&&!(st.cardio[s.date]||[]).length)st.cardio[s.date]=[{type:'walk',min:+s.minutes}];return false});
+  for(const d in st.checks){const c=st.checks[d];if(c&&Array.isArray(c.signs))c.signs=c.signs.map(x=>typeof x==='number'?x:SIGNS.findIndex(p=>p[0]===x)).filter(x=>x>=0)}
+}
+migrate();
+let canSave=true;
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));canSave=true}catch(e){canSave=false;$('msg').textContent=L('This browser is not letting the page save. Download a backup to keep your log.','Este navegador no deja guardar. Descarga un respaldo para conservar tu bitácora.')}};
+persist();
+let draft={plan:'U',minutes:45,date:TODAY,note:'',vals:{},feel:{},picked:false,day:TODAY};
+try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');if(d&&d.vals){draft={...draft,...d,feel:d.feel||{}};if(d.day!==TODAY){draft.date=TODAY;draft.picked=false;draft.day=TODAY}}}catch(e){}
+const keep=()=>{draft.day=TODAY;try{localStorage.setItem(DKEY,JSON.stringify(draft))}catch(e){}};
+let tab='today',open=null,wk=null,focusOn=false,fIdx=0,ciDate=null,chartEx=null,flash='';
+
+/* pregnancy */
+function preg(date){const r=st.ref,base=(+r.w||0)*7+(+r.d||0),days=diffD(date,r.date)+base;return{days,w:Math.floor(days/7),d:((days%7)+7)%7,due:addD(r.date,280-base)}}
+const phase=w=>w<14?1:w<28?2:w<34?3:4;
+const PH={1:{cap:3,prog:true,eff:['Stop with 2 to 3 reps left; she can still talk in short sentences.','Detente con 2 o 3 repeticiones de sobra; todavía puede hablar en frases cortas.']},2:{cap:3,prog:true,eff:['Stop with 2 to 3 reps left; she can still talk in short sentences.','Detente con 2 o 3 repeticiones de sobra; todavía puede hablar en frases cortas.']},3:{cap:2,prog:false,eff:['Stop with 3 or more reps left. Lighter than last time is fine.','Detente con 3 o más repeticiones de sobra. Más ligero que la vez pasada está bien.']},4:{cap:2,prog:false,eff:['Easy effort, 3 or more reps left. Lighter is fine.','Esfuerzo suave, 3 o más repeticiones de sobra. Más ligero está bien.']}};
+function focusTxt(w){
+  if(w<14)return L('First trimester. Keep sessions comfortable if nausea or tiredness hit, and do not start anything new and heavy.','Primer trimestre. Sesiones cómodas si hay náuseas o cansancio, y nada nuevo ni pesado.');
+  if(w<20)return L('Second trimester, often the best-feeling stretch. Build steady strength with moderate loads and smooth breathing. Every exercise here keeps her off her back, which matters from now on.','Segundo trimestre, muchas veces la etapa en que mejor se siente. Fuerza constante con cargas moderadas y respiración tranquila. Ningún ejercicio aquí es boca arriba, algo importante desde ahora.');
+  if(w<24)return L('The bump is growing and balance starts to shift. Use support for single-leg work, keep the bench inclined, and get up slowly from the floor or a bench.','El vientre crece y el equilibrio cambia. Usa apoyo en el trabajo a una pierna, el banco siempre inclinado y levántate despacio del piso o del banco.');
+  if(w<28)return L('Joints are looser now. Keep ranges comfortable and skip deep end-range stretching. Split squats only if the front of the pelvis is pain free. Low step-ups end after week 27.','Las articulaciones están más flojas. Rangos cómodos y sin estiramientos extremos. Sentadilla dividida solo si el frente de la pelvis no duele. La subida a escalón termina después de la semana 27.');
+  if(w<34)return L('Third trimester. Loads hold instead of rising, 2 sets per exercise, longer rests, and each session ends with pelvic floor release breathing for birth.','Tercer trimestre. Las cargas se mantienen, 2 series por ejercicio, descansos más largos y cada sesión termina con respiración para relajar el piso pélvico, pensando en el parto.');
+  if(w<38)return L('Late pregnancy. Shorter, lighter sessions on posture, legs and breathing. Single-leg and hinge work are replaced by supported squats and pull-throughs.','Embarazo avanzado. Sesiones más cortas y ligeras de postura, piernas y respiración. El trabajo a una pierna y la bisagra se cambian por sentadillas con apoyo y pull-through.');
+  return L('Final weeks. Gentle sessions only on days she feels good: breathing, supported squats, rows and walking.','Últimas semanas. Sesiones suaves solo los días que se sienta bien: respiración, sentadillas con apoyo, remo y caminata.');
+}
+const curW=()=>preg(draft.date).w,curP=()=>phase(curW());
+
+/* exercises */
+const isBW=e=>e.u==='bw'||e.u==='sec'||e.u==='br';
+const pain=()=>{const c=st.checks[draft.date];return !!c&&+c.pain>=4};
+const allowed=e=>e.mx>=curW()&&e.mn<=curW()&&!(e.a&&pain())&&!st.blocked[e.id];
+const opts=slot=>RAW.filter(r=>r[1]===slot).map(r=>EX[r[0]]).filter(allowed);
+const cur=slot=>{const o=opts(slot);if(!o.length)return null;return o.find(x=>x.id===st.swaps[slot])||o[0]};
+const W=(e,w)=>e.u==='br'?L('breaths','respiraciones'):w==null||w===''||(isBW(e)&&!+w)?(isBW(e)?L('bodyweight','peso corporal'):''):e.u==='kge'?w+L(' kg each',' kg c/u'):e.u==='stack'?L('stack ','placa ')+w:isBW(e)?'+'+w+' kg':w+' kg';
+const R=(e,r)=>e.u==='sec'?r+'s':r;
+function hist(id){const out=[];for(const s of st.sessions)for(const en of s.entries||[])if(en.ex===id){const sets=(en.sets||[]).filter(x=>+x.r>0);if(sets.length)out.push({date:s.date,week:s.week,sets,feel:en.feel||null})}return out}
+function compact(e,sets){const g=[];sets.forEach(x=>{const w=x.w==null?'':x.w;const l=g[g.length-1];if(l&&l.w===w)l.r.push(R(e,x.r));else g.push({w,r:[R(e,x.r)]})});return g.map(x=>{const t=e.u==='br'?'':W(e,x.w===''?null:x.w);return(t?t+' × ':'')+x.r.join(', ')}).join(' · ')}
+const FEEL={easy:['Easy','Fácil'],ok:['Okay','Normal'],hard:['Hard','Difícil']};
+
+function ready(d){
+  const c=st.checks[d];if(!c)return{lvl:'none',flags:[]};
+  if((c.signs||[]).length)return{lvl:'stop',flags:c.signs.map(i=>L(...SIGNS[i]))};
+  const f=[];
+  if(+c.sleep>0&&+c.sleep<6)f.push(L('slept under 6 h','durmió menos de 6 h'));
+  if(+c.energy===1)f.push(L('low energy','poca energía'));
+  if(+c.pain>=4)f.push(L('pain ','dolor ')+c.pain+'/10');
+  return{lvl:f.length>=3?'rest':f.length===2?'easy':'go',flags:f};
+}
+const mode=()=>{const l=ready(draft.date).lvl;return l==='easy'||l==='rest'?'easy':'normal'};
+
+function target(e){
+  const ph=PH[curP()],m=mode();
+  if(PROT.has(e.s))return{k:'hold',w:null,r:e.hi,t:L('Every session','Cada sesión')};
+  const h=hist(e.id)[0];
+  if(!h)return{k:'new',w:null,r:e.lo+2,t:L('New exercise','Ejercicio nuevo')};
+  const top=Math.max(...h.sets.map(x=>+x.w||0)),minR=Math.min(...h.sets.filter(x=>(+x.w||0)===top).map(x=>+x.r)),w=top||null;
+  if(m==='easy')return{k:'easy',w,r:Math.min(minR,e.hi),t:L('Easy day: hold','Día ligero: mantener')};
+  if(h.feel==='hard')return{k:'hold',w,r:Math.min(minR,e.hi),t:L('Felt hard: repeat','Se sintió difícil: repetir')};
+  if(minR>=e.hi){
+    if(!ph.prog)return{k:'hold',w,r:e.hi,t:L('Hold load','Mantener carga')};
+    if(isBW(e)||!e.inc)return{k:'hold',w,r:e.hi,t:L('Keep it smooth','Mantenlo fluido')};
+    return{k:'up',w:r2(top+e.inc),r:e.lo,t:L('Add a little','Sube un poco')};
+  }
+  if(minR<e.lo&&!isBW(e)&&top-e.inc>0)return{k:'down',w:r2(top-e.inc),r:e.lo,t:L('Go lighter','Más ligero')};
+  return{k:'hold',w,r:Math.min(minR+1,e.hi),t:ph.prog?L('One more rep','Una repetición más'):L('Hold load','Mantener carga')};
+}
+
+function plan(){
+  const t=T[draft.plan],ph=PH[curP()],m=mode(),items=[],lim=curP()===4?Math.round(draft.minutes*.8):draft.minutes;let used=7;
+  if(draft.plan==='R')return{items,used:0,m};
+  const mod=s=>{let x=Math.min(s,ph.cap);if(m==='easy')x=Math.max(1,x-1);return x};
+  let cut=false;
+  const later=i=>t.s.slice(i+1).filter(([sl])=>PROT.has(sl)&&cur(sl)).reduce((a,[sl,s0])=>a+mod(s0)*S[sl][2],0);
+  t.s.forEach(([slot,s0],i)=>{
+    if(!cur(slot))return;
+    const sets=mod(s0),c=sets*S[slot][2];
+    if(PROT.has(slot)){items.push({slot,sets});used+=c;return}
+    if(cut)return;
+    if(items.filter(x=>!PROT.has(x.slot)).length<3||used+c+later(i)<=lim){items.push({slot,sets});used+=c}else cut=true;
+  });
+  return{items,used:Math.round(used),m};
+}
+const keyOf=it=>{const e=cur(it.slot);return e?it.slot+'|'+e.id:null};
+const allDone=it=>{const k=keyOf(it);return !!k&&(draft.vals[k]||[]).filter(x=>x&&x.done).length>=it.sets};
+
+/* week suggestions */
+const isG=a=>!!a&&a!=='R'&&a!=='S';
+function solve(ws){
+  const days=week7(ws),target=preg(days[3]).w<34?3:2,why={},sug=new Set(),A={},sd=[];
+  const logged=d=>st.sessions.find(s=>s.date===d&&s.plan!=='R');
+  days.forEach(d=>{const a=st.weeks[d]||'';
+    if(a!=='S'){A[d]=a;return}
+    sug.add(d);
+    if(d<TODAY){const l=logged(d);A[d]=l?l.plan:'R';why[d]=l?L('Done.','Hecho.'):L('Rested.','Descansó.');return}
+    const r=ready(d).lvl;
+    if(d===TODAY&&(r==='rest'||r==='stop')){A[d]='R';why[d]=r==='stop'?L('A warning sign was ticked: no training today.','Se marcó una señal de alarma: hoy no se entrena.'):L('The check-in points to rest today.','La revisión indica descansar hoy.');return}
+    sd.push(d)});
+  let best=null;
+  for(let m=0;m<1<<sd.length;m++){
+    const B={...A};sd.forEach((d,i)=>B[d]=(m>>i)&1?'G':'R');
+    const on=days.map(d=>isG(B[d])),G=on.filter(Boolean).length;let sc=-4*Math.abs(G-target),run=0;
+    on.forEach((o,i)=>{run=o?run+1:0;if(o&&i&&on[i-1])sc-=3;if(run===3)sc-=10});
+    if(7-G<2)sc-=10;
+    if(!best||sc>best.sc)best={sc,B};
+  }
+  if(best)Object.assign(A,best.B);
+  const G=days.filter(d=>isG(A[d])).length;
+  const k2={L:['Lower body is due this week.','Toca tren inferior esta semana.'],U:['Upper body is due this week.','Toca tren superior esta semana.'],F:['Covers what the other days miss.','Cubre lo que faltó en los otros días.'],P:['Pushing day to balance the week.','Día de empuje para equilibrar la semana.'],Q:['Pulling day to balance the week.','Día de jalón para equilibrar la semana.']};
+  days.forEach((d,i)=>{if(A[d]!=='G')return;
+    const nb=[days[i-1],days[i+1]].filter(Boolean).map(x=>A[x]);
+    const has=k=>days.some(x=>A[x]===k),lowerIn=['L','F','P','Q'].some(has),upperIn=['U','F','P','Q'].some(has);
+    let bestT='F',bs=-1e9;
+    (G===1?['F']:['L','U','F','Q','P']).forEach((k,j)=>{let sc=-j*.1;if(nb.includes(k))sc-=10;if(!has(k))sc+=2;if(k==='L'&&!lowerIn)sc+=4;if(k==='U'&&!upperIn)sc+=4;if(sc>bs){bs=sc;bestT=k}});
+    A[d]=bestT;
+    const prev=days[i-1]?A[days[i-1]]:'R',n=days.filter(x=>x<=d&&isG(A[x])).length;
+    why[d]=L('Workout '+n+' this week','Entrenamiento '+n+' de la semana')+(!isG(prev)?L(', fresh after a rest day',', descansada tras un día libre'):'')+'. '+(G===1?L('The only gym day so far, so everything in one.','El único día de gimnasio por ahora, así que todo en uno.'):L(...k2[bestT]));
+  });
+  days.forEach((d,i)=>{if(!sug.has(d)||why[d])return;
+    const prev=days[i-1]?A[days[i-1]]:'';const rest=days.filter(x=>!isG(A[x])).length;
+    A[d]='R';why[d]=isG(prev)?L('Recovery after ','Recuperación después de ')+tn(prev).toLowerCase()+'.':L('Keeps '+rest+' rest days this week; '+G+' workouts is enough.','Deja '+rest+' días de descanso esta semana; '+G+' entrenamientos bastan.')});
+  return{A,why,sug,target};
+}
+
+function weekTot(ws){const we=addD(ws,6),tot={};Object.keys(GROUPS).forEach(g=>tot[g]=0);let n=0,minutes=0,cardio=0;
+  for(const s of st.sessions){if(s.date<ws||s.date>we||s.plan==='R')continue;n++;minutes+=+s.minutes||0;
+    for(const en of s.entries||[]){const m=MUS[en.slot];if(!m)continue;const c=(en.sets||[]).filter(x=>+x.r>0).length;for(const g in m)tot[g]+=c*m[g]}}
+  for(const d in st.cardio)if(d>=ws&&d<=we)for(const c of st.cardio[d])cardio+=+c.min||0;
+  return{tot,n,minutes:minutes+cardio,cardio};}
+
+/* rendering */
+function renderStatic(){
+  document.documentElement.lang=LANG;document.title=L('Prenatal Gym Log','Bitácora de gimnasio prenatal');
+  document.querySelectorAll('[data-es]').forEach(el=>{if(el.dataset.en==null)el.dataset.en=el.innerHTML;el.innerHTML=LANG==='es'?el.dataset.es:el.dataset.en});
+  document.querySelectorAll('[data-lang-block]').forEach(el=>el.hidden=el.dataset.langBlock!==LANG);
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===LANG));
+  $('note').placeholder=L('Note: how she felt, anything that bothered her','Nota: cómo se sintió, algo que le molestó');
+  $('ci-energy').innerHTML=`<option value="">–</option><option value="1">1 ${L('low','baja')}</option><option value="2">2 ${L('okay','normal')}</option><option value="3">3 ${L('good','buena')}</option>`;
+  $('ctype').innerHTML=Object.entries(CT).map(([k,v])=>`<option value="${k}">${L(...v)}</option>`).join('');
+  $('tpl').innerHTML=Object.keys(T).map(k=>`<button data-plan="${k}">${tn(k)}</button>`).join('');
+  $('mins').innerHTML=[30,40,45,60].map(m=>`<button data-min="${m}">${m} min</button>`).join('');
+  $('tpause').textContent=L('Pause','Pausa');$('tskip').textContent=L('Skip','Saltar');
+}
+function renderHero(){
+  const p=preg(draft.date),ph=phase(p.w);
+  $('pweek').textContent=L(p.w+' weeks',p.w+' semanas')+(p.d?' + '+p.d+L(p.d===1?' day':' days',p.d===1?' día':' días'):'')+(draft.date===TODAY?'':' · '+nice(draft.date));
+  const tri=[L('First trimester','Primer trimestre'),L('Second trimester','Segundo trimestre'),L('Third trimester','Tercer trimestre')][Math.min(ph,3)-1];
+  const left=Math.max(0,40-p.w-(p.d?1:0));
+  $('pinfo').textContent=tri+' · '+L('due about ','fecha probable ')+longD(p.due)+' · '+left+L(' weeks to go',' semanas restantes');
+  $('pfocus').innerHTML='<b>'+L('Week ','Semana ')+p.w+'.</b> '+esc(focusTxt(p.w));
+}
+function renderTabs(){
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
+  document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==tab);
+  $('saverow').hidden=!(tab==='today'&&draft.plan!=='R'&&ready(draft.date).lvl!=='stop');
+  $('savebar').hidden=$('saverow').hidden&&!tm.on;
+}
+function renderTop(){
+  const sol=solve(monOf(draft.date)),planned=sol.A[draft.date]||'';
+  if(planned&&!draft.picked)draft.plan=planned;
+  if(planned){$('rec').textContent=(sol.sug.has(draft.date)?L('Suggested for ','Sugerido para '):L('Planned for ','Planeado para '))+nice(draft.date)+': '+(planned==='R'?L('rest','descanso'):tn(planned))+'. '+(sol.why[draft.date]||'');$('rec').hidden=false}else $('rec').hidden=true;
+  $('sugday').hidden=st.weeks[draft.date]==='S';
+  [...$('tpl').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.plan===draft.plan));
+  [...$('mins').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.min===draft.minutes));
+  $('minlab').hidden=$('mins').hidden=draft.plan==='R';
+  $('desc').textContent=td(draft.plan);$('date').value=draft.date;if(document.activeElement!==$('note'))$('note').value=draft.note||'';
+  const p=plan();
+  $('sum').innerHTML=draft.plan==='R'?L('Rest day. Log any walk in Cardio today.','Día de descanso. Registra la caminata en Cardio de hoy.'):`<b>${p.items.length}</b> ${L('exercises','ejercicios')} · <b>${p.items.reduce((a,b)=>a+b.sets,0)}</b> ${L('sets','series')} · ${L('about','cerca de')} <b>${p.used}</b> min ${L('with warm-up','con calentamiento')}${p.m==='easy'?' · '+L('easy day','día ligero'):''}`;
+  const show=draft.plan!=='R'&&ready(draft.date).lvl!=='stop'&&p.items.length;
+  $('fbar').hidden=!show;
+}
+function renderCheck(){
+  const c=st.checks[draft.date]||{},box=$('cibox');
+  if(ciDate!==draft.date){ciDate=draft.date;box.open=!st.checks[draft.date]}
+  if(!box.contains(document.activeElement)){$('ci-sleep').value=c.sleep??'';$('ci-energy').value=c.energy??'';$('ci-pain').value=c.pain??''}
+  $('signs').innerHTML=SIGNS.map((s,i)=>`<label><input type="checkbox" data-sign="${i}"${(c.signs||[]).includes(i)?' checked':''}>${esc(L(...s))}</label>`).join('');
+  const r=ready(draft.date),sw=pain()?L(' Single-leg work is swapped for two-leg versions today.',' Hoy el trabajo a una pierna se cambia por versiones a dos piernas.'):'';
+  $('ready').innerHTML=r.lvl==='none'?L('Fill this in before training. It adjusts today\'s session.','Llénala antes de entrenar. Ajusta la sesión de hoy.'):r.lvl==='stop'?'<b>'+L('No training today.','Hoy no se entrena.')+'</b> '+L('Call her doctor or midwife about: ','Llama a su médico o partera por: ')+esc(r.flags.join(', ').toLowerCase())+'.':r.lvl==='go'?'<b>'+L('Good to train.','Lista para entrenar.')+'</b> '+(r.flags.length?L('One flag (','Una alerta (')+esc(r.flags[0])+L('), so listen to the body.','), escucha al cuerpo.'):L('Full plan.','Plan completo.'))+sw:r.lvl==='easy'?'<b>'+L('Easy day:','Día ligero:')+'</b> '+L('one set fewer per exercise, loads held. ','una serie menos por ejercicio, cargas iguales. ')+esc(r.flags.join(', '))+'.'+sw:'<b>'+L('Rest today','Descansa hoy')+'</b> '+L('or just walk. ','o solo camina. ')+esc(r.flags.join(', '))+'.';
+  $('cisum').innerHTML=r.lvl==='none'?L('Not done yet · warning signs inside','Pendiente · señales de alarma adentro'):r.lvl==='stop'?'<b style="color:var(--warn)">'+L('Warning sign ticked','Señal de alarma marcada')+'</b>':'<b>'+(r.lvl==='go'?L('Good to train','Lista para entrenar'):r.lvl==='easy'?L('Easy day','Día ligero'):L('Rest suggested','Descanso sugerido'))+'</b> · '+L('tap to change','toca para cambiar');
+}
+function renderCardio(){
+  const list=st.cardio[draft.date]||[],tot=list.reduce((a,c)=>a+(+c.min||0),0);
+  $('clist').innerHTML=list.length?list.map((c,i)=>`<li><span>${esc(L(...(CT[c.type]||CT.other)))} · ${+c.min} min</span><button class="btn sm" data-cdel="${i}">${L('Remove','Quitar')}</button></li>`).join(''):`<li class="last">${L('Nothing logged yet for this day.','Nada registrado para este día.')}</li>`;
+  $('csum').innerHTML=tot?'<b>'+tot+' min</b>':L('Add a walk, bike or swim','Agrega caminata, bici o natación');
+}
+function renderAlert(){
+  const r=ready(draft.date);let h='';
+  if(r.lvl==='stop')h=`<div class="alert stop"><h3>${L('Stop: no training today','Alto: hoy no se entrena')}</h3><p>${L('She ticked ','Marcó ')}${esc(r.flags.join(', ').toLowerCase())}. ${L('Call her doctor or midwife before any more exercise.','Llama a su médico o partera antes de hacer más ejercicio.')}</p></div>`;
+  else if(curW()>=40)h=`<div class="alert"><p>${L('Past 40 weeks: only train with her doctor or midwife\'s go-ahead.','Más de 40 semanas: solo entrenar con el visto bueno de su médico o partera.')}</p></div>`;
+  if(flash)h+=`<div class="alert" style="border-left-color:var(--band)"><p>${esc(flash)}</p></div>`;
+  $('alert').innerHTML=h;
+}
+const demoUrl=e=>'https://www.youtube.com/results?search_query='+encodeURIComponent(LANG==='es'?e.ns+' embarazo':e.ne+' pregnancy');
+function stepper(f,k,j,val,ph,lab){return`<div class="stp"><button class="sb" data-step="${f}" data-k="${esc(k)}" data-i="${j}" data-d="-1" aria-label="${lab} −">−</button><input inputmode="${f==='w'?'decimal':'numeric'}" type="number" step="${f==='w'?'0.5':'1'}" data-k="${esc(k)}" data-i="${j}" data-f="${f}" value="${esc(val??'')}" placeholder="${esc(ph)}" aria-label="${lab}"><button class="sb" data-step="${f}" data-k="${esc(k)}" data-i="${j}" data-d="1" aria-label="${lab} +">+</button></div>`}
+function card(it,i){
+  const e=cur(it.slot),tg=target(e),k=it.slot+'|'+e.id,v=draft.vals[k]||[],h=hist(e.id),n=Math.max(it.sets,v.length),ph=PH[curP()],prot=PROT.has(it.slot),br=e.u==='br';
+  const wph=tg.w==null?(isBW(e)?'+0':'kg'):tg.w,rl=e.u==='sec'?L('seconds','segundos'):br?L('breaths','respiraciones'):L('reps','reps');
+  const wl=isBW(e)?L('added kg','kg extra'):e.u==='kge'?L('kg each','kg c/u'):e.u==='stack'?L('stack','placa'):'kg';
+  const rows=Array.from({length:n},(_,j)=>{const x=v[j]||{};return`<div class="set${br?' br':''}${x.done?' done':''}"><span>${j+1}</span>${br?'':stepper('w',k,j,x.w,wph,L('Set ','Serie ')+(j+1)+' '+wl)}${stepper('r',k,j,x.r,tg.r,L('Set ','Serie ')+(j+1)+' '+rl)}<button class="ok" data-done="${esc(k)}" data-i="${j}" aria-pressed="${!!x.done}" aria-label="${L('Log set ','Registrar serie ')+(j+1)}">✓</button></div>`}).join('');
+  const o=opts(it.slot);
+  const sw=open===it.slot?`<div class="swaps">${o.map(x=>`<button class="chip" data-swap="${esc(x.id)}" data-slot="${it.slot}" aria-pressed="${x.id===e.id}">${esc(nm(x))}</button>`).join('')}</div>`:'';
+  const fv=draft.feel[k]||'';
+  return`<article class="card"><div class="ch"><span>${focusOn?'':(i+1)+' · '}${esc(sn(it.slot))}</span><span class="r"><a class="demo" href="${demoUrl(e)}" target="_blank" rel="noopener">▶ ${L('Demo','Video')}</a>${o.length>1?`<button class="btn sm" data-open="${it.slot}">${open===it.slot?L('Done','Listo'):L('Swap','Cambiar')}</button>`:''}</span></div>
+  <h3>${esc(nm(e))}</h3>${sw}
+  <div class="tg"><span class="tag k-${tg.k}">${esc(tg.t)}</span><span class="tgw">${esc(W(e,tg.w)||L('Find a light load','Busca un peso ligero'))}</span><span>${it.sets} × ${R(e,e.lo)}–${R(e,e.hi)}${tg.k==='new'?'':' · '+L('aim ','meta ')+R(e,tg.r)}</span></div>
+  <p class="last">${h[0]?L('Last ','Última ')+nice(h[0].date)+': '+esc(compact(e,h[0].sets))+(h[0].feel?' · '+L(...FEEL[h[0].feel]).toLowerCase():''):prot?L('Part of every session. Never cut for time.','Parte de cada sesión. Nunca se recorta.'):L('No history yet. Pick a weight she could lift about 15 times and do ','Sin historial. Elige un peso que pueda levantar unas 15 veces y haz ')+(e.lo+2)+'.'}</p>
+  ${prot?'':`<p class="cue"><b>${L(...ph.eff)}</b> ${L('Breathe out on the effort.','Exhala en el esfuerzo.')}</p>`}${cueOf(e)?`<p class="cue">${esc(cueOf(e))}</p>`:''}
+  <div class="sets"><div class="shead${br?' br':''}"><span></span>${br?'':`<span>${wl}</span>`}<span>${rl}</span><span></span></div>${rows}</div>
+  <div class="cf"><span class="l"><button class="btn sm" data-add="${esc(k)}" data-n="${n}">+ ${L('Set','Serie')}</button><button class="btn sm" data-rest="${it.slot}" data-name="${esc(nm(e))}">${L('Rest ','Descanso ')+fmt(restFor(it.slot))}</button></span>${h.length?`<details class="hx"><summary>${L('History','Historial')} (${h.length})</summary>${h.slice(0,8).map(x=>`<p>${nice(x.date)}: ${esc(compact(e,x.sets))}</p>`).join('')}</details>`:''}</div>
+  ${prot?'':`<div class="feel"><span>${L('How did it feel?','¿Cómo se sintió?')}</span>${Object.keys(FEEL).map(f=>`<button class="chip" data-feel="${esc(k)}" data-v="${f}" aria-pressed="${fv===f}">${L(...FEEL[f])}</button>`).join('')}</div>
+  <div><button class="btn sm ghost" data-dome="${e.id}" data-slot="${it.slot}">${L('Belly domed?','¿Se abombó el vientre?')}</button></div>`}
+  </article>`;
+}
+function renderCards(){
+  const r=ready(draft.date);
+  if(r.lvl==='stop'){$('cards').innerHTML='';if(focusOn)exitFocus(true);return}
+  if(draft.plan==='R'){
+    if(focusOn)exitFocus(true);
+    $('cards').style.display='block';
+    const late=curW()>=28;
+    $('cards').innerHTML=`<ul class="restlist">
+      <li><b>${L('Easy walk, 20 to 30 minutes','Caminata tranquila, 20 a 30 minutos')}</b><span>${L('Optional. Conversational pace, flat route, water along. Log it in Cardio today.','Opcional. Ritmo para platicar, ruta plana, lleva agua. Regístrala en Cardio de hoy.')}</span></li>
+      <li><b>${L('Breathing with pelvic floor lift, 2 × 8 breaths','Respiración con elevación del piso pélvico, 2 × 8 respiraciones')}</b><span>${L('Seated tall. Breathe in to relax, breathe out to lift gently.','Sentada derecha. Inhala para relajar, exhala para elevar suave.')}</span></li>
+      ${late?`<li><b>${L('Pelvic floor release on all fours, 1 × 8 breaths','Relajar el piso pélvico en cuatro apoyos, 1 × 8 respiraciones')}</b><span>${L('Knees wide, let the belly and pelvic floor soften fully. Practice for birth.','Rodillas separadas, deja que el vientre y el piso pélvico se suelten. Práctica para el parto.')}</span></li>`:''}
+      <li><b>${L('Cat-cow, 1 × 8','Gato-vaca, 1 × 8')}</b><span>${L('On hands and knees, slow. Eases back tension.','En manos y rodillas, lento. Alivia la tensión de espalda.')}</span></li>
+      <li><b>${L('Side-lying rest with a pillow between the knees','Descanso de lado con una almohada entre las rodillas')}</b><span>${L('Rest on the side, not flat on the back. The left side is a comfortable choice.','Descansa de lado, no boca arriba. El lado izquierdo es una opción cómoda.')}</span></li>
+      <li><b>${L('Drink and eat well','Hidrátate y come bien')}</b><span>${L('Rest days are when strength builds.','En los días de descanso se construye la fuerza.')}</span></li>
+    </ul>`;
+    return;
+  }
+  $('cards').style.display='';
+  const items=plan().items;
+  if(focusOn){
+    if(!items.length){exitFocus(true);return}
+    fIdx=Math.max(0,Math.min(fIdx,items.length-1));
+    $('cards').innerHTML=card(items[fIdx],fIdx);
+    $('fpos').textContent=L(`Exercise ${fIdx+1} of ${items.length}`,`Ejercicio ${fIdx+1} de ${items.length}`);
+    $('fprev').disabled=fIdx===0;
+    $('fnext').textContent=fIdx===items.length-1?L('Finish','Terminar'):L('Next','Siguiente');
+  }else $('cards').innerHTML=items.map(card).join('');
+  if(!$('msg').dataset.keep)$('msg').textContent=L('✓ logs a set; blank boxes take the target.','✓ registra la serie; las casillas vacías toman el objetivo.');
+}
+function renderPlan(){
+  if(!wk)wk=monOf(draft.date);
+  const days=week7(wk),sol=solve(wk),A=d=>sol.A[d]||'',logged=d=>st.sessions.some(s=>s.date===d&&s.plan!=='R');
+  const ACTS=[['',L('Open','Libre')],['S',L('Suggest','Sugerir')],...Object.keys(T).map(k=>[k,tn(k)])];
+  $('prange').textContent=short(days[0])+' – '+short(days[6])+' · '+L('week ','semana ')+preg(days[0]).w+'–'+preg(days[6]).w;
+  const gym=days.filter(d=>isG(A(d)));
+  $('ptitle').textContent=gym.length?gym.length+L(gym.length>1?' gym days: ':' gym day: ',gym.length>1?' días de gimnasio: ':' día de gimnasio: ')+gym.map(d=>tn(A(d))).join(', '):L('Plan the week','Planea la semana');
+  $('days').innerHTML=days.map(d=>{const a=A(d),raw=st.weeks[d]||'',sg=sol.sug.has(d);
+    const third=isG(a)?(logged(d)?`<span class="done-t">✓ ${L('Logged','Registrado')}</span>`:d<TODAY?`<span class="miss">${L('Missed','No se hizo')}</span>`:`<button class="use" data-use="${d}" data-t="${a}">${L('Open ','Abrir ')+tn(a)}</button>`):`<span class="rst">${a==='R'?(sg?L('Suggested rest','Descanso sugerido'):L('Recover','Recuperar')):''}</span>`;
+    return`<div class="day${d===TODAY?' today':''}${sg?' sug':''}"><div class="dn"><span>${short(d)}</span><small>${L('wk ','sem ')+preg(d).w}</small></div><select data-day="${d}" aria-label="${short(d)}">${ACTS.map(([v,l])=>`<option value="${v}"${v===raw?' selected':''}>${l}</option>`).join('')}</select><div>${third}</div>${sg&&sol.why[d]?`<p class="why">${esc(sol.why[d])}</p>`:''}</div>`}).join('');
+  const acts=days.map(A),G=gym.length,openN=acts.filter(a=>!a).length,warn=[];
+  let run=0,best=0;acts.forEach(a=>{run=isG(a)?run+1:0;best=Math.max(best,run)});
+  for(let i=1;i<7;i++)if(isG(acts[i])&&acts[i]===acts[i-1])warn.push(L('the same '+tn(acts[i])+' session two days running','la misma sesión de '+tn(acts[i]).toLowerCase()+' dos días seguidos'));
+  if(best>=3)warn.push(L(best+' gym days in a row',best+' días de gimnasio seguidos'));
+  if(G>4)warn.push(L('more than 4 gym days','más de 4 días de gimnasio'));
+  if(7-G<2)warn.push(L('fewer than 2 rest days','menos de 2 días de descanso'));
+  let txt=!G?L('Aim for 2 to 3 gym days plus walks, about 150 active minutes in all.','La meta: 2 o 3 días de gimnasio más caminatas, unos 150 minutos activos en total.'):warn.length?'<b>'+L('Worth changing:','Conviene cambiar:')+'</b> '+warn.join('; ')+'.':'<b>'+G+L(G>1?' gym days':' gym day',G>1?' días de gimnasio':' día de gimnasio')+L(' and ',' y ')+(7-G)+L(' rest or open days.',' de descanso o libres.')+'</b> '+L('A good balance.','Buen equilibrio.');
+  if(openN)txt+=` <button class="btn" data-suggest="${wk}">${L('Let the app suggest rest or workout on open days','Que la app sugiera descanso o entrenamiento en los días libres')}</button>`;
+  $('advice').innerHTML=txt;
+}
+function renderWeek(){
+  const ws=wk||monOf(draft.date),cw=monOf(TODAY),{tot,n,minutes,cardio}=weekTot(ws);
+  const lbl=ws===cw?L('this week','esta semana'):ws===addD(cw,-7)?L('last week','la semana pasada'):L('week of ','semana del ')+short(ws);
+  $('wtitle').textContent=L('Active minutes ','Minutos activos ')+lbl+': '+minutes+L(' of 150',' de 150');
+  $('wsub').textContent=n+L(n===1?' gym session':' gym sessions',n===1?' sesión de gimnasio':' sesiones de gimnasio')+', '+cardio+L(' min cardio',' min de cardio')+'. '+L('Bars = hard sets per area, line at 8.','Barras = series por zona, línea en 8.');
+  $('bars').innerHTML=`<div class="bar"><span>${L('Minutes','Minutos')}</span><span class="t"><span class="f" style="width:${Math.min(minutes,180)/180*100}%"></span><span class="tgt" style="left:${150/180*100}%"></span></span><span class="v">${minutes}</span></div>`+Object.keys(GROUPS).map(g=>`<div class="bar"><span>${L(...GROUPS[g])}</span><span class="t"><span class="f" style="width:${Math.min(tot[g],12)/12*100}%"></span><span class="tgt" style="left:${8/12*100}%"></span></span><span class="v">${r1(tot[g])}</span></div>`).join('');
+  $('wextra').textContent=L('Minutes line = 150 a week. Gym sessions and cardio logged on any day count.','Línea de minutos = 150 por semana. Cuentan el gimnasio y el cardio de cualquier día.');
+}
+function renderHist(){
+  if(!st.sessions.length){$('hist').innerHTML='<p class="last">'+L('No sessions saved yet.','Aún no hay sesiones guardadas.')+'</p>';return}
+  $('hist').innerHTML=st.sessions.slice(0,15).map(s=>`<div class="sess"><h3>${nice(s.date)} · ${esc(T[s.plan]?tn(s.plan):'')}${s.minutes?' · '+esc(s.minutes)+' min':''}${s.week!=null?' · '+L('week ','semana ')+esc(s.week):''}</h3><button class="btn sm" data-del="${esc(s.id)}">${L('Delete','Borrar')}</button>${s.note?`<p class="last" style="grid-column:1/-1">${esc(s.note)}</p>`:''}<ul>${(s.entries||[]).map(en=>{const e=EX[en.ex]||{ne:en.ex,ns:en.ex,u:'kg'};return`<li><b>${esc(nm(e))}</b>: ${esc(compact(e,(en.sets||[]).filter(x=>+x.r>0)))}${en.feel?' · '+L(...FEEL[en.feel]).toLowerCase():''}</li>`}).join('')}</ul></div>`).join('');
+}
+function renderChart(){
+  const ids=[...new Set(st.sessions.flatMap(s=>(s.entries||[]).map(en=>en.ex)))].filter(id=>EX[id]&&!PROT.has(EX[id].s));
+  if(!ids.length){$('pex').hidden=true;$('pchart').innerHTML='';$('ptxt').textContent=L('Log a few sessions and each exercise gets a chart here.','Registra algunas sesiones y cada ejercicio tendrá su gráfica aquí.');return}
+  $('pex').hidden=false;
+  if(!ids.includes(chartEx))chartEx=ids[0];
+  $('pex').innerHTML=ids.map(id=>[id,nm(EX[id])]).sort((a,b)=>a[1].localeCompare(b[1])).map(([id,n])=>`<option value="${id}"${id===chartEx?' selected':''}>${esc(n)}</option>`).join('');
+  const e=EX[chartEx],h=hist(chartEx).slice(0,20).reverse(),loaded=!isBW(e)&&h.some(x=>x.sets.some(s=>+s.w>0));
+  const pts=h.map(x=>{const top=Math.max(...x.sets.map(s=>+s.w||0));return{date:x.date,week:x.week,y:loaded?top:Math.max(...x.sets.map(s=>+s.r)),reps:Math.max(...x.sets.filter(s=>(+s.w||0)===top).map(s=>+s.r))}});
+  const W0=320,H0=170,pl=36,pr=12,pt=14,pb=30,ys=pts.map(p=>p.y),lo=Math.min(...ys),hi=Math.max(...ys),span=hi-lo||1;
+  const X=i=>pts.length===1?(pl+W0-pr)/2:pl+i*(W0-pl-pr)/(pts.length-1),Y=y=>pt+(1-(y-lo)/span)*(H0-pt-pb)*(hi===lo?0:1)+(hi===lo?(H0-pt-pb)/2:0);
+  const unit=loaded?(e.u==='kge'?' kg':e.u==='stack'?'':' kg'):(e.u==='sec'?' s':'');
+  let svg=`<svg viewBox="0 0 ${W0} ${H0}" role="img" aria-label="${esc(nm(e))}"><g font-size="10" fill="currentColor" font-family="Nunito Sans,sans-serif">`;
+  svg+=`<text x="4" y="${Y(hi)+3}">${r1(hi)}${unit}</text>`+(hi!==lo?`<text x="4" y="${Y(lo)+3}">${r1(lo)}${unit}</text>`:'');
+  svg+=`<text x="${pl}" y="${H0-8}">${tiny(pts[0].date)}${pts[0].week!=null?' · '+L('wk ','sem ')+pts[0].week:''}</text>`;
+  if(pts.length>1){const lp=pts[pts.length-1];svg+=`<text x="${W0-pr}" y="${H0-8}" text-anchor="end">${tiny(lp.date)}${lp.week!=null?' · '+L('wk ','sem ')+lp.week:''}</text>`}
+  svg+=`</g><polyline fill="none" stroke="var(--band)" stroke-width="2.5" points="${pts.map((p,i)=>X(i)+','+Y(p.y)).join(' ')}"/>`;
+  svg+=pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.y)}" r="4" fill="var(--acc)" stroke="var(--band)" stroke-width="1.5"><title>${tiny(p.date)}: ${r1(p.y)}${unit}${loaded?' × '+p.reps:''}</title></circle>`).join('')+'</svg>';
+  $('pchart').innerHTML=svg;
+  const f=pts[0],l=pts[pts.length-1];
+  $('ptxt').textContent=(loaded?L('Heaviest set each session. ','Serie más pesada de cada sesión. '):L('Most reps each session. ','Más repeticiones por sesión. '))+(pts.length>1?L('From ','De ')+r1(f.y)+unit+(loaded?' × '+f.reps:'')+L(' to ',' a ')+r1(l.y)+unit+(loaded?' × '+l.reps:'')+L('. Holding steady counts as success in pregnancy.','. Mantenerse estable es un logro en el embarazo.'):'');
+}
+function renderLib(){
+  $('lib').innerHTML=Object.keys(S).map(slot=>{const ex=RAW.filter(r=>r[1]===slot).map(r=>EX[r[0]]);
+    return`<h3>${esc(sn(slot))}</h3>`+ex.map(e=>{const b=st.blocked[e.id];
+      const wk=e.mn?L('From week ','Desde la semana ')+e.mn:e.mx<42?L('Until week ','Hasta la semana ')+e.mx:L('All of pregnancy','Todo el embarazo');
+      return`<div class="ex"><b>${esc(nm(e))}</b><span class="acts"><button class="btn sm${b?' blk':''}" data-block="${e.id}">${b==='dome'?L('Blocked: belly domed','Bloqueado: vientre abombado'):b?L('Blocked by doctor','Bloqueado por el médico'):L('Allowed','Permitido')}</button><a class="demo" href="${demoUrl(e)}" target="_blank" rel="noopener">▶ ${L('Demo','Video')}</a></span><p>${esc(wk)}</p>${cueOf(e)?`<p>${esc(cueOf(e))}</p>`:''}</div>`}).join('')}).join('');
+}
+function renderSettings(){
+  const box=$('ref-date').closest('.box');if(!box.contains(document.activeElement)){$('ref-date').value=st.ref.date;$('ref-w').value=st.ref.w;$('ref-d').value=st.ref.d}
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  $('install').hidden=!deferredPrompt||standalone;
+  $('insttxt').textContent=standalone?L('Installed. It opens from the home screen and works offline.','Instalada. Se abre desde la pantalla de inicio y funciona sin internet.'):ios?L('On iPhone: tap Share, then Add to Home Screen. It then opens like an app and works offline.','En iPhone: toca Compartir y luego Agregar a inicio. Se abre como app y funciona sin internet.'):deferredPrompt?L('Adds it to the home screen; it opens like an app and works offline.','La agrega a la pantalla de inicio; se abre como app y funciona sin internet.'):L('Open the browser menu and choose Install app or Add to Home screen. It then works offline.','Abre el menú del navegador y elige Instalar app o Agregar a pantalla de inicio. Luego funciona sin internet.');
+}
+function all(){renderTop();renderHero();renderTabs();renderCheck();renderCardio();renderAlert();renderCards();renderPlan();renderWeek();renderHist();renderChart();renderLib();renderSettings()}
+
+/* focus mode + wake lock */
+let wl=null;
+async function wake(on){try{if(on&&!wl&&'wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!on&&wl){const x=wl;wl=null;await x.release()}}catch(e){}}
+const wantWake=()=>focusOn||tm.on;
+function startFocus(){const items=plan().items;if(!items.length)return;const first=items.findIndex(it=>!allDone(it));fIdx=first<0?0:first;focusOn=true;document.body.classList.add('focus');renderCards();scrollTo(0,0);wake(true)}
+function exitFocus(silent){focusOn=false;document.body.classList.remove('focus');wake(wantWake());if(!silent){renderCards();$('cards').scrollIntoView({block:'start'})}}
+function advance(){const items=plan().items;if(focusOn&&items[fIdx]&&allDone(items[fIdx])&&fIdx<items.length-1){fIdx++;renderCards();scrollTo(0,0)}}
+
+/* rest timer */
+function restFor(slot){const big=['squat','hinge','single','hpress','hrow','vpull','vpress'].includes(slot),base=PROT.has(slot)?30:big?90:60;return base+(curP()>=3&&!PROT.has(slot)?30:0)}
+function fmt(t){t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
+let tm={end:0,dur:0,left:0,paused:false,on:false,label:''},tick=null,actx=null,doneT=null;
+let sound=true;try{sound=localStorage.getItem(SKEY)!=='0'}catch(e){}
+const tLeft=()=>tm.paused?tm.left:(tm.end-Date.now())/1000;
+function tRender(){
+  const el=$('timer');el.hidden=!tm.on;renderTabs();if(!tm.on)return;
+  const l=tLeft();$('tclock').textContent=fmt(l);
+  $('tbar').style.width=(tm.dur?Math.max(0,Math.min(1,l/tm.dur))*100:0)+'%';
+  $('tpause').textContent=tm.paused?L('Resume','Seguir'):L('Pause','Pausa');$('tskip').textContent=L('Skip','Saltar');
+  $('tsound').textContent=sound?L('Sound','Sonido'):L('Muted','Silencio');$('tsound').setAttribute('aria-pressed',sound);
+  if(!$('timer').classList.contains('done'))$('tlabel').textContent=tm.label;
+}
+function beep(){
+  try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}
+  if(!sound||!actx)return;
+  try{[0,.35].forEach(o=>{const g=actx.createGain(),os=actx.createOscillator();os.frequency.value=880;g.gain.setValueAtTime(.0001,actx.currentTime+o);g.gain.exponentialRampToValueAtTime(.3,actx.currentTime+o+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+o+.28);os.connect(g).connect(actx.destination);os.start(actx.currentTime+o);os.stop(actx.currentTime+o+.3)})}catch(e){}
+}
+function tStart(sec,label){
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}
+  clearTimeout(doneT);$('timer').classList.remove('done');
+  tm={end:Date.now()+sec*1000,dur:sec,left:sec,paused:false,on:true,label:L('Rest','Descanso')+(label?L(' after ',' después de ')+label:'')+L('. Breathe easy, sip water.','. Respira tranquila, toma agua.')};
+  clearInterval(tick);tick=setInterval(()=>{if(!tm.paused&&tLeft()<=0)tFinish();else tRender()},250);tRender();wake(true);
+}
+function tFinish(){clearInterval(tick);beep();$('timer').classList.add('done');$('tclock').textContent='0:00';$('tbar').style.width='0%';$('tlabel').textContent=L('Rest done. Next set when she feels ready.','Descanso listo. Siguiente serie cuando se sienta lista.');doneT=setTimeout(tStop,6000);advance()}
+function tStop(){clearInterval(tick);clearTimeout(doneT);tm.on=false;$('timer').classList.remove('done');tRender();wake(wantWake())}
+
+/* set logging */
+function setVal(k,j,f,val){const v=draft.vals[k]||(draft.vals[k]=[]);v[j]={...(v[j]||{}),[f]:val};keep()}
+function logSet(k,j,row){
+  const [slot,id]=k.split('|'),e=EX[id],tg=target(e),v=draft.vals[k]||(draft.vals[k]=[]),x=v[j]||{};
+  if(x.done){v[j]={...x,done:false};keep();row.classList.remove('done');row.querySelector('.ok').setAttribute('aria-pressed','false');return}
+  const w=x.w===''||x.w==null?(tg.w??''):x.w,r=x.r===''||x.r==null?tg.r:x.r;
+  v[j]={...x,w,r,done:true};keep();
+  row.classList.add('done');row.querySelector('.ok').setAttribute('aria-pressed','true');
+  const wi=row.querySelector('input[data-f=w]'),ri=row.querySelector('input[data-f=r]');if(wi)wi.value=w;if(ri)ri.value=r;
+  tStart(restFor(slot),nm(e)+L(', set ',', serie ')+(j+1));
+}
+
+/* events */
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.tab){tab=d.tab;if(focusOn)exitFocus(true);renderTabs();scrollTo(0,0)}
+  else if(d.lang){LANG=d.lang;try{localStorage.setItem(LKEY,LANG)}catch(e){}renderStatic();all();tRender()}
+  else if(d.plan){draft.plan=d.plan;draft.picked=true;open=null;keep();all()}
+  else if(d.use){draft.plan=d.t;draft.date=d.use;draft.picked=true;keep();tab='today';all();scrollTo(0,0)}
+  else if(d.wk){wk=addD(wk||monOf(draft.date),7*+d.wk);renderPlan();renderWeek()}
+  else if(d.suggest){week7(d.suggest).forEach(x=>{if(!st.weeks[x])st.weeks[x]='S'});persist();draft.picked=false;all()}
+  else if(b.id==='sugday'){st.weeks[draft.date]='S';persist();draft.picked=false;wk=monOf(draft.date);all()}
+  else if(d.min){draft.minutes=+d.min;keep();all()}
+  else if(d.open){open=open===d.open?null:d.open;renderCards()}
+  else if(d.swap){st.swaps={...st.swaps,[d.slot]:d.swap};persist();renderTop();renderCards()}
+  else if(d.add){const v=draft.vals[d.add]||(draft.vals[d.add]=[]);v.length=Math.max(v.length,+d.n);v.push({});keep();renderCards()}
+  else if(d.step){const k=d.k,j=+d.i,[,id]=k.split('|'),e=EX[id],tg=target(e),inp=b.parentNode.querySelector('input');
+    const base=d.step==='w'?(tg.w??0):tg.r,stepv=d.step==='w'?(e.inc||1):(e.u==='sec'?5:1);
+    const nv=inp.value===''?base:Math.max(0,r2(+inp.value+(+d.d)*stepv));inp.value=nv;setVal(k,j,d.step,String(nv))}
+  else if(d.done){logSet(d.done,+d.i,b.closest('.set'))}
+  else if(d.feel){draft.feel[d.feel]=draft.feel[d.feel]===d.v?'':d.v;keep();b.parentNode.querySelectorAll('[data-feel]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===draft.feel[d.feel]))}
+  else if(d.dome){if(b.dataset.armed){const e=EX[d.dome];st.blocked[e.id]='dome';if(st.swaps[d.slot]===e.id)delete st.swaps[d.slot];persist();const nx=cur(d.slot);flash=nm(e)+L(' is swapped out because the belly domed',' se quitó porque el vientre se abombó')+(nx?L('. Now: ','. Ahora: ')+nm(nx):'')+L('. Allow it again any time in Guide → Exercise library.','. Se puede volver a permitir en Guía → Ejercicios.');all()}else{b.dataset.armed=1;b.textContent=L('Tap again to swap it out','Toca de nuevo para cambiarlo');setTimeout(()=>{if(b.isConnected){b.textContent=L('Belly domed?','¿Se abombó el vientre?');delete b.dataset.armed}},4000)}}
+  else if(d.block){if(st.blocked[d.block])delete st.blocked[d.block];else st.blocked[d.block]='doc';persist();all()}
+  else if(d.cdel!=null){const l=st.cardio[draft.date]||[];l.splice(+d.cdel,1);if(!l.length)delete st.cardio[draft.date];persist();renderCardio();renderWeek()}
+  else if(b.id==='cadd'){const m=+$('cmin').value;if(!(m>0))return;(st.cardio[draft.date]=st.cardio[draft.date]||[]).push({type:$('ctype').value,min:Math.round(m)});$('cmin').value='';persist();renderCardio();renderWeek()}
+  else if(b.id==='fstart')startFocus();
+  else if(b.id==='fexit')exitFocus();
+  else if(b.id==='fprev'){fIdx--;renderCards();scrollTo(0,0)}
+  else if(b.id==='fnext'){const n=plan().items.length;if(fIdx>=n-1){exitFocus(true);$('note').focus();$('msg').dataset.keep='';$('msg').textContent=L('All done. Add a note if you like, then Save.','Todo listo. Agrega una nota si quieres y luego Guardar.')}else{fIdx++;renderCards();scrollTo(0,0)}}
+  else if(d.del){if(b.dataset.armed){st.sessions=st.sessions.filter(s=>s.id!==d.del);persist();all()}else{b.dataset.armed=1;b.textContent=L('Tap again to delete','Toca de nuevo para borrar');setTimeout(()=>{if(b.isConnected){b.textContent=L('Delete','Borrar');delete b.dataset.armed}},3000)}}
+  else if(b.id==='export'){const blob=new Blob([JSON.stringify(st,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='prenatal-gym-backup-'+TODAY+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+  else if(b.id==='install'&&deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.finally(()=>{deferredPrompt=null;renderSettings()})}
+  else if(d.rest)tStart(restFor(d.rest),d.name);
+  else if(d.tadd&&tm.on){const x=+d.tadd;if(tm.paused)tm.left=Math.max(1,tm.left+x);else tm.end=Math.max(Date.now()+1000,tm.end+x*1000);tm.dur=Math.max(tm.dur,tLeft());tRender()}
+  else if(b.id==='tpause'){if(tm.paused){tm.end=Date.now()+tm.left*1000;tm.paused=false}else{tm.left=tLeft();tm.paused=true}tRender()}
+  else if(b.id==='tskip'){tStop();advance()}
+  else if(b.id==='tsound'){sound=!sound;try{localStorage.setItem(SKEY,sound?'1':'0')}catch(e){}tRender()}
+});
+document.addEventListener('input',ev=>{
+  const t=ev.target,d=t.dataset;
+  if(d.day){if(t.value)st.weeks[d.day]=t.value;else delete st.weeks[d.day];persist();draft.picked=false;all()}
+  else if(d.k&&d.f){setVal(d.k,+d.i,d.f,t.value)}
+  else if(t.id==='date'){draft.date=t.value||TODAY;draft.picked=false;wk=monOf(draft.date);flash='';if(focusOn)exitFocus(true);keep();all()}
+  else if(t.id==='note'){draft.note=t.value;keep()}
+});
+document.addEventListener('change',ev=>{
+  const t=ev.target,d=t.dataset;
+  if(['ci-sleep','ci-energy','ci-pain'].includes(t.id)||d.sign!=null){
+    const g=id=>{const v=$(id).value;return v===''?null:+v};const signs=[...document.querySelectorAll('[data-sign]')].filter(x=>x.checked).map(x=>+x.dataset.sign);
+    const doc={date:draft.date,sleep:g('ci-sleep'),energy:g('ci-energy'),pain:g('ci-pain'),signs};
+    if(doc.sleep==null&&doc.energy==null&&doc.pain==null&&!signs.length)delete st.checks[draft.date];else st.checks[draft.date]=doc;persist();all()}
+  else if(d.k&&d.f==='r'&&+t.value>0){const row=t.closest('.set'),v=(draft.vals[d.k]||[])[+d.i]||{};if(!v.done)logSet(d.k,+d.i,row)}
+  else if(['ref-date','ref-w','ref-d'].includes(t.id)){const w=+$('ref-w').value,dd=+$('ref-d').value;if($('ref-date').value&&w>=0&&w<=42&&dd>=0&&dd<=6){st.ref={date:$('ref-date').value,w,d:dd};persist();all()}}
+  else if(t.id==='pex'){chartEx=t.value;renderChart()}
+  else if(t.id==='import'&&t.files[0]){const fr=new FileReader();fr.onload=()=>{try{const s=JSON.parse(fr.result);if(!Array.isArray(s.sessions))throw 0;st={...st,...s,ref:{...DEF_REF,...(s.ref||{})}};migrate();persist();all();$('msg').textContent=L('Backup restored.','Respaldo restaurado.')}catch(e){$('msg').textContent=L('That file is not a backup from this page.','Ese archivo no es un respaldo de esta página.')}};fr.readAsText(t.files[0]);t.value=''}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(tm.on&&!tm.paused&&tLeft()<=0)tFinish();if(wantWake())wake(true)});
+$('save').addEventListener('click',()=>{
+  const pw=preg(draft.date).w,entries=[];
+  for(const it of plan().items){const e=cur(it.slot),k=it.slot+'|'+e.id,tg=target(e),sets=[];(draft.vals[k]||[]).forEach(x=>{if(x&&+x.r>0)sets.push({w:x.w===''||x.w==null?tg.w:+x.w,r:+x.r})});if(sets.length)entries.push({slot:it.slot,ex:e.id,sets,feel:draft.feel[k]||null})}
+  if(!entries.length){$('msg').textContent=L('Log at least one set first.','Registra al menos una serie primero.');return}
+  st.sessions.unshift({id:'s'+Date.now().toString(36),date:draft.date,plan:draft.plan,minutes:draft.minutes,week:pw,mode:mode(),note:draft.note||'',entries});
+  st.sessions.sort((a,b)=>b.date.localeCompare(a.date));
+  persist();
+  const saved=nice(draft.date);draft.vals={};draft.feel={};draft.note='';draft.picked=false;flash='';keep();if(focusOn)exitFocus(true);all();
+  if(canSave){$('msg').dataset.keep='1';$('msg').textContent=L('Saved ','Guardado ')+saved+'.';setTimeout(()=>{delete $('msg').dataset.keep},4000)}
+});
+let deferredPrompt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;renderSettings()});
+addEventListener('appinstalled',()=>{deferredPrompt=null;renderSettings()});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+renderStatic();all();
+}
+</script>
+</body>
+</html>
