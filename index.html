@@ -272,12 +272,12 @@ details.hx summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:36p
 </div></section>
 
 <section class="band" data-pane="hist" hidden><div class="wrap">
+  <div class="data" style="margin-top:0"><button class="btn main" id="export" data-es="Descargar respaldo">Download a backup</button><label class="btn" style="display:inline-flex;align-items:center"><span data-es="Cargar historial">Load history</span><input type="file" id="import" accept="application/json,.json" multiple hidden></label></div>
+  <p class="foot" id="bkinfo"></p>
   <h2 data-es="Progreso">Progress</h2>
   <div class="chart"><p class="lab" data-es="Elige un ejercicio">Pick an exercise</p><select id="pex" aria-label="Exercise"></select><div id="pchart"></div><p class="last" id="ptxt"></p></div>
   <h2 data-es="Sesiones recientes">Recent sessions</h2>
   <div id="hist"></div>
-  <div class="data"><button class="btn" id="export" data-es="Descargar respaldo">Download a backup</button><label class="btn" style="display:inline-flex;align-items:center"><span data-es="Restaurar respaldo">Restore a backup</span><input type="file" id="import" accept="application/json" hidden></label></div>
-  <p class="foot" data-es="Todo se guarda en este navegador, en este teléfono. Descarga un respaldo de vez en cuando para no perder nada si se borran los datos del navegador.">Everything is saved in this browser on this phone. Download a backup now and then so nothing is lost if the browser data gets cleared.</p>
 </div></section>
 
 <section class="band" data-pane="guide" hidden><div class="wrap">
@@ -363,6 +363,7 @@ details.hx summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:36p
 <div class="wrap" id="saverow">
   <input id="note" aria-label="Session note">
   <button class="btn main" id="save" data-es="Guardar">Save</button>
+  <button class="btn" id="bk" hidden data-es="Respaldar">Back up</button>
   <span class="msg" id="msg"></span>
 </div></div>
 
@@ -728,7 +729,9 @@ function renderWeek(){
   $('bars').innerHTML=`<div class="bar"><span>${L('Minutes','Minutos')}</span><span class="t"><span class="f" style="width:${Math.min(minutes,180)/180*100}%"></span><span class="tgt" style="left:${150/180*100}%"></span></span><span class="v">${minutes}</span></div>`+Object.keys(GROUPS).map(g=>`<div class="bar"><span>${L(...GROUPS[g])}</span><span class="t"><span class="f" style="width:${Math.min(tot[g],12)/12*100}%"></span><span class="tgt" style="left:${8/12*100}%"></span></span><span class="v">${r1(tot[g])}</span></div>`).join('');
   $('wextra').textContent=L('Minutes line = 150 a week. Gym sessions and cardio logged on any day count.','Línea de minutos = 150 por semana. Cuentan el gimnasio y el cardio de cualquier día.');
 }
+function backup(){st.bkN=st.sessions.length;st.bkDate=TODAY;persist();const blob=new Blob([JSON.stringify(st,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='prenatal-gym-backup-'+TODAY+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('bk').hidden=true;renderHist()}
 function renderHist(){
+  const n=st.sessions.length-(st.bkN||0);$('bkinfo').textContent=!n&&st.bkDate?L('Backed up '+nice(st.bkDate)+'. Nothing new since.','Respaldo '+nice(st.bkDate)+'. Nada nuevo desde entonces.'):n>0?L(n+' session'+(n>1?'s':'')+' not backed up yet. Everything is stored in this browser, so download a backup to keep it safe.',n+' sesión(es) sin respaldar. Todo se guarda en este navegador; descarga un respaldo para conservarlo.'):L('Everything is stored in this browser. Download a backup to keep it safe.','Todo se guarda en este navegador. Descarga un respaldo para conservarlo.');
   if(!st.sessions.length){$('hist').innerHTML='<p class="last">'+L('No sessions saved yet.','Aún no hay sesiones guardadas.')+'</p>';return}
   $('hist').innerHTML=st.sessions.slice(0,15).map(s=>`<div class="sess"><h3>${nice(s.date)} · ${esc(T[s.plan]?tn(s.plan):'')}${s.minutes?' · '+esc(s.minutes)+' min':''}${s.week!=null?' · '+L('week ','semana ')+esc(s.week):''}</h3><button class="btn sm" data-del="${esc(s.id)}">${L('Delete','Borrar')}</button>${s.note?`<p class="last" style="grid-column:1/-1">${esc(s.note)}</p>`:''}<ul>${(s.entries||[]).map(en=>{const e=EX[en.ex]||{ne:en.ex,ns:en.ex,u:'kg'};return`<li><b>${esc(nm(e))}</b>: ${esc(compact(e,(en.sets||[]).filter(x=>+x.r>0)))}${en.feel?' · '+L(...FEEL[en.feel]).toLowerCase():''}</li>`}).join('')}</ul></div>`).join('');
 }
@@ -844,7 +847,7 @@ document.addEventListener('click',ev=>{
   else if(b.id==='fprev'){fIdx--;renderCards();scrollTo(0,0)}
   else if(b.id==='fnext'){const n=plan().items.length;if(fIdx>=n-1){exitFocus(true);$('note').focus();$('msg').dataset.keep='';$('msg').textContent=L('All done. Add a note if you like, then Save.','Todo listo. Agrega una nota si quieres y luego Guardar.')}else{fIdx++;renderCards();scrollTo(0,0)}}
   else if(d.del){if(b.dataset.armed){st.sessions=st.sessions.filter(s=>s.id!==d.del);persist();all()}else{b.dataset.armed=1;b.textContent=L('Tap again to delete','Toca de nuevo para borrar');setTimeout(()=>{if(b.isConnected){b.textContent=L('Delete','Borrar');delete b.dataset.armed}},3000)}}
-  else if(b.id==='export'){const blob=new Blob([JSON.stringify(st,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='prenatal-gym-backup-'+TODAY+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+  else if(b.id==='export'||b.id==='bk')backup();
   else if(b.id==='install'&&deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.finally(()=>{deferredPrompt=null;renderSettings()})}
   else if(d.rest)tStart(restFor(d.rest),d.name);
   else if(d.tadd&&tm.on){const x=+d.tadd;if(tm.paused)tm.left=Math.max(1,tm.left+x);else tm.end=Math.max(Date.now()+1000,tm.end+x*1000);tm.dur=Math.max(tm.dur,tLeft());tRender()}
@@ -868,7 +871,8 @@ document.addEventListener('change',ev=>{
   else if(d.k&&d.f==='r'&&+t.value>0){const row=t.closest('.set'),v=(draft.vals[d.k]||[])[+d.i]||{};if(!v.done)logSet(d.k,+d.i,row)}
   else if(['ref-date','ref-w','ref-d'].includes(t.id)){const w=+$('ref-w').value,dd=+$('ref-d').value;if($('ref-date').value&&w>=0&&w<=42&&dd>=0&&dd<=6){st.ref={date:$('ref-date').value,w,d:dd};persist();all()}}
   else if(t.id==='pex'){chartEx=t.value;renderChart()}
-  else if(t.id==='import'&&t.files[0]){const fr=new FileReader();fr.onload=()=>{try{const s=JSON.parse(fr.result);if(!Array.isArray(s.sessions))throw 0;st={...st,...s,ref:{...DEF_REF,...(s.ref||{})}};migrate();persist();all();$('msg').textContent=L('Backup restored.','Respaldo restaurado.')}catch(e){$('msg').textContent=L('That file is not a backup from this page.','Ese archivo no es un respaldo de esta página.')}};fr.readAsText(t.files[0]);t.value=''}
+  else if(t.id==='import'&&t.files.length){let added=0,bad=0,left=t.files.length;const done=()=>{if(--left)return;migrate();st.sessions.sort((a,b)=>b.date.localeCompare(a.date));persist();all();$('msg').textContent=bad?L('That file is not a backup from this page.','Ese archivo no es un respaldo de esta página.'):L('Loaded '+added+' session'+(added===1?'':'s')+'.','Cargadas '+added+' sesión(es).')};
+    [...t.files].forEach(f=>{const fr=new FileReader();fr.onload=()=>{try{const s=JSON.parse(fr.result);if(!Array.isArray(s.sessions))throw 0;const have=new Set(st.sessions.map(x=>x.id));s.sessions.forEach(x=>{if(x&&x.id&&x.date&&!have.has(x.id)){st.sessions.push(x);have.add(x.id);added++}});for(const k of['cardio','checks','weeks','blocked','swaps'])st[k]={...(s[k]||{}),...(st[k]||{})}}catch(e){bad++}done()};fr.onerror=()=>{bad++;done()};fr.readAsText(f)});t.value=''}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(tm.on&&!tm.paused&&tLeft()<=0)tFinish();if(wantWake())wake(true)});
 $('save').addEventListener('click',()=>{
@@ -879,7 +883,7 @@ $('save').addEventListener('click',()=>{
   st.sessions.sort((a,b)=>b.date.localeCompare(a.date));
   persist();
   const saved=nice(draft.date);draft.vals={};draft.feel={};draft.note='';draft.picked=false;flash='';keep();if(focusOn)exitFocus(true);all();
-  if(canSave){$('msg').dataset.keep='1';$('msg').textContent=L('Saved ','Guardado ')+saved+'.';setTimeout(()=>{delete $('msg').dataset.keep},4000)}
+  $('bk').hidden=false;if(canSave){$('msg').dataset.keep='1';$('msg').textContent=L('Saved ','Guardado ')+saved+'.';setTimeout(()=>{delete $('msg').dataset.keep},4000)}
 });
 let deferredPrompt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;renderSettings()});
