@@ -108,6 +108,11 @@ body.focus #fhead,body.focus #fnav{max-width:640px;margin-left:auto;margin-right
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:8px}
 .ch{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
 .ch .r{display:flex;gap:6px;align-items:center}
+.anim{position:relative;aspect-ratio:3/2;max-height:210px;margin:0 auto;border-radius:10px;overflow:hidden;background:#fff}
+.anim img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.anim img+img{animation:flip 1.6s steps(1) infinite}
+@keyframes flip{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.anim img+img{animation:none}}
 .demo{font:700 14px "Nunito Sans",sans-serif;color:var(--band);text-decoration:none;border:1.5px solid var(--line);border-radius:20px;min-height:36px;display:inline-flex;align-items:center;padding:0 12px;background:var(--field)}
 @media (prefers-color-scheme:dark){.demo{color:var(--acc)}}
 .tg{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:15px}
@@ -141,6 +146,7 @@ details.hx summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:36p
 /* bottom bar + timer */
 .savebar{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .savebar[hidden]{display:none}
+.savebar .foot{margin:0;flex-basis:100%}
 .savebar .wrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .savebar input{flex:1 1 220px}
 .msg{font-size:14px;color:var(--mut)}
@@ -253,7 +259,7 @@ details.hx summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:36p
     <ul class="cl" id="clist"></ul>
     <div class="row"><select id="ctype" aria-label="Type"></select><input id="cmin" type="number" inputmode="numeric" min="1" max="300" style="width:7em" placeholder="min" aria-label="Minutes"><button class="btn" id="cadd" data-es="Agregar">Add</button></div>
   </details>
-  <div class="fbar" id="fbar"><button class="btn main" id="fstart" data-es="Empezar modo enfoque">Start focus mode</button><span data-es="Un ejercicio a la vez, pasa solo al siguiente y la pantalla no se apaga.">One exercise at a time, moves on by itself, screen stays on.</span></div>
+  <div class="fbar" id="fbar"><button class="btn main" id="fstart" data-es="Empezar modo enfoque">Start focus mode</button><a class="btn" id="watch" href="shortcuts://run-shortcut?name=Gym%20Workout" data-es="Iniciar entrenamiento en el Watch">Start Watch workout</a><span data-es="Un ejercicio a la vez, pasa solo al siguiente y la pantalla no se apaga.">One exercise at a time, moves on by itself, screen stays on.</span></div>
   <div id="fhead"><b id="fpos"></b><button class="btn" id="fexit" data-es="Salir">Exit</button></div>
   <div class="cards" id="cards"></div>
   <div id="fnav"><button class="btn" id="fprev" data-es="Anterior">Previous</button><button class="btn main" id="fnext"></button></div>
@@ -274,6 +280,8 @@ details.hx summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:36p
 <section class="band" data-pane="hist" hidden><div class="wrap">
   <div class="data" style="margin-top:0"><button class="btn main" id="export" data-es="Descargar respaldo">Download a backup</button><label class="btn" style="display:inline-flex;align-items:center"><span data-es="Cargar historial">Load history</span><input type="file" id="import" accept="application/json,.json" multiple hidden></label></div>
   <p class="foot" id="bkinfo"></p>
+  <div class="data"><button class="btn" id="offl" data-es="Descargar imágenes para uso sin conexión">Download images for offline use</button></div>
+  <p class="foot" id="offinfo"></p>
   <h2 data-es="Progreso">Progress</h2>
   <div class="chart"><p class="lab" data-es="Elige un ejercicio">Pick an exercise</p><select id="pex" aria-label="Exercise"></select><div id="pchart"></div><p class="last" id="ptxt"></p></div>
   <h2 data-es="Sesiones recientes">Recent sessions</h2>
@@ -362,9 +370,10 @@ details.hx summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:36p
 <div class="timer" id="timer" role="timer" aria-live="polite" hidden><span class="clock" id="tclock">1:30</span><span class="tl" id="tlabel"></span><span class="tp"><i id="tbar"></i></span><div class="tb"><button class="btn" data-tadd="-15">−15 s</button><button class="btn" data-tadd="15">+15 s</button><button class="btn" id="tpause"></button><button class="btn" id="tskip"></button><button class="btn" id="tsound"></button></div></div>
 <div class="wrap" id="saverow">
   <input id="note" aria-label="Session note">
-  <button class="btn main" id="save" data-es="Guardar">Save</button>
+  <button class="btn main" id="save" data-es="Terminar sesión">Finish session</button>
   <button class="btn" id="bk" hidden data-es="Respaldar">Back up</button>
   <span class="msg" id="msg"></span>
+  <span class="foot" id="autonote" data-es="Cada serie se guarda sola al marcarla ✓.">Each set saves by itself when you tick ✓.</span>
 </div></div>
 
 <script>
@@ -468,8 +477,17 @@ let canSave=true;
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));canSave=true}catch(e){canSave=false;$('msg').textContent=L('This browser is not letting the page save. Download a backup to keep your log.','Este navegador no deja guardar. Descarga un respaldo para conservar tu bitácora.')}};
 persist();
 let draft={plan:'U',minutes:45,date:TODAY,note:'',vals:{},feel:{},picked:false,day:TODAY};
-try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');if(d&&d.vals){draft={...draft,...d,feel:d.feel||{}};if(d.day!==TODAY){draft.date=TODAY;draft.picked=false;draft.day=TODAY}}}catch(e){}
-const keep=()=>{draft.day=TODAY;try{localStorage.setItem(DKEY,JSON.stringify(draft))}catch(e){}};
+try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');if(d&&d.vals){draft={...draft,...d,feel:d.feel||{}};if(d.day!==TODAY){draft.date=TODAY;draft.picked=false;draft.day=TODAY;if(d.sid){draft.vals={};draft.feel={};draft.note='';draft.sid=null}}}}catch(e){}
+function liveSave(){
+  const entries=[];
+  for(const k in draft.vals){const[slot,id]=k.split('|'),e=EX[id];if(!e)continue;const tg=target(e),sets=[];(draft.vals[k]||[]).forEach(x=>{if(x&&+x.r>0)sets.push({w:x.w===''||x.w==null?tg.w:+x.w,r:+x.r})});if(sets.length)entries.push({slot,ex:id,sets,feel:draft.feel[k]||null})}
+  const s=draft.sid&&st.sessions.find(x=>x.id===draft.sid);
+  if(!entries.length){if(s){st.sessions=st.sessions.filter(x=>x!==s);persist()}draft.sid=null;return}
+  const o={date:draft.date,plan:draft.plan,minutes:draft.minutes,week:preg(draft.date).w,mode:mode(),note:draft.note||'',entries};
+  if(s)Object.assign(s,o);else{draft.sid='s'+Date.now().toString(36);st.sessions.unshift({id:draft.sid,...o})}
+  st.sessions.sort((a,b)=>b.date.localeCompare(a.date));persist();
+}
+const keep=()=>{draft.day=TODAY;liveSave();try{localStorage.setItem(DKEY,JSON.stringify(draft))}catch(e){}};
 let tab='today',open=null,wk=null,focusOn=false,fIdx=0,ciDate=null,chartEx=null,flash='';
 
 /* pregnancy */
@@ -495,7 +513,7 @@ const opts=slot=>RAW.filter(r=>r[1]===slot).map(r=>EX[r[0]]).filter(allowed);
 const cur=slot=>{const o=opts(slot);if(!o.length)return null;return o.find(x=>x.id===st.swaps[slot])||o[0]};
 const W=(e,w)=>e.u==='br'?L('breaths','respiraciones'):w==null||w===''||(isBW(e)&&!+w)?(isBW(e)?L('bodyweight','peso corporal'):''):e.u==='kge'?w+L(' kg each',' kg c/u'):e.u==='stack'?L('stack ','placa ')+w:isBW(e)?'+'+w+' kg':w+' kg';
 const R=(e,r)=>e.u==='sec'?r+'s':r;
-function hist(id){const out=[];for(const s of st.sessions)for(const en of s.entries||[])if(en.ex===id){const sets=(en.sets||[]).filter(x=>+x.r>0);if(sets.length)out.push({date:s.date,week:s.week,sets,feel:en.feel||null})}return out}
+function hist(id){const out=[];for(const s of st.sessions)if(s.id!==draft.sid)for(const en of s.entries||[])if(en.ex===id){const sets=(en.sets||[]).filter(x=>+x.r>0);if(sets.length)out.push({date:s.date,week:s.week,sets,feel:en.feel||null})}return out}
 function compact(e,sets){const g=[];sets.forEach(x=>{const w=x.w==null?'':x.w;const l=g[g.length-1];if(l&&l.w===w)l.r.push(R(e,x.r));else g.push({w,r:[R(e,x.r)]})});return g.map(x=>{const t=e.u==='br'?'':W(e,x.w===''?null:x.w);return(t?t+' × ':'')+x.r.join(', ')}).join(' · ')}
 const FEEL={easy:['Easy','Fácil'],ok:['Okay','Normal'],hard:['Hard','Difícil']};
 
@@ -651,6 +669,9 @@ function renderAlert(){
   if(flash)h+=`<div class="alert" style="border-left-color:var(--band)"><p>${esc(flash)}</p></div>`;
   $('alert').innerHTML=h;
 }
+const IMG=new Set(["goblet_box", "db_box_squat", "bw_box_squat", "leg_ext", "db_rdl", "pullthrough", "cable_kick", "band_kick", "split_sup", "step_low", "sl_abd", "abd_machine", "band_walk", "seated_curl", "calf_raise", "seated_calf", "incline_db", "machine_chest", "incline_pu", "cable_row", "db_row_bench", "pulldown", "sa_pulldown", "seated_db_ohp", "machine_ohp", "seated_lat", "cable_lat", "face_pull", "band_pa", "rev_pec", "seated_curl_db", "hammer", "cable_curl", "pushdown", "seated_oh", "pallof", "suitcase"]);
+const IMGS=[...IMG].flatMap(i=>[0,1].map(n=>'img/'+i+'-'+n+'.jpg'));
+const pic=e=>IMG.has(e.id)?`<div class="anim"><img src="img/${e.id}-0.jpg" alt="${esc(nm(e))}" loading="lazy"><img src="img/${e.id}-1.jpg" alt="" loading="lazy"></div>`:'';
 const demoUrl=e=>'https://www.youtube.com/results?search_query='+encodeURIComponent(LANG==='es'?e.ns+' embarazo':e.ne+' pregnancy');
 function stepper(f,k,j,val,ph,lab){return`<div class="stp"><button class="sb" data-step="${f}" data-k="${esc(k)}" data-i="${j}" data-d="-1" aria-label="${lab} −">−</button><input inputmode="${f==='w'?'decimal':'numeric'}" type="number" step="${f==='w'?'0.5':'1'}" data-k="${esc(k)}" data-i="${j}" data-f="${f}" value="${esc(val??'')}" placeholder="${esc(ph)}" aria-label="${lab}"><button class="sb" data-step="${f}" data-k="${esc(k)}" data-i="${j}" data-d="1" aria-label="${lab} +">+</button></div>`}
 function card(it,i){
@@ -662,7 +683,7 @@ function card(it,i){
   const sw=open===it.slot?`<div class="swaps">${o.map(x=>`<button class="chip" data-swap="${esc(x.id)}" data-slot="${it.slot}" aria-pressed="${x.id===e.id}">${esc(nm(x))}</button>`).join('')}</div>`:'';
   const fv=draft.feel[k]||'';
   return`<article class="card"><div class="ch"><span>${focusOn?'':(i+1)+' · '}${esc(sn(it.slot))}</span><span class="r"><a class="demo" href="${demoUrl(e)}" target="_blank" rel="noopener">▶ ${L('Demo','Video')}</a>${o.length>1?`<button class="btn sm" data-open="${it.slot}">${open===it.slot?L('Done','Listo'):L('Swap','Cambiar')}</button>`:''}</span></div>
-  <h3>${esc(nm(e))}</h3>${sw}
+  <h3>${esc(nm(e))}</h3>${sw}${pic(e)}
   <div class="tg"><span class="tag k-${tg.k}">${esc(tg.t)}</span><span class="tgw">${esc(W(e,tg.w)||L('Find a light load','Busca un peso ligero'))}</span><span>${it.sets} × ${R(e,e.lo)}–${R(e,e.hi)}${tg.k==='new'?'':' · '+L('aim ','meta ')+R(e,tg.r)}</span></div>
   <p class="last">${h[0]?L('Last ','Última ')+nice(h[0].date)+': '+esc(compact(e,h[0].sets))+(h[0].feel?' · '+L(...FEEL[h[0].feel]).toLowerCase():''):prot?L('Part of every session. Never cut for time.','Parte de cada sesión. Nunca se recorta.'):L('No history yet. Pick a weight she could lift about 15 times and do ','Sin historial. Elige un peso que pueda levantar unas 15 veces y haz ')+(e.lo+2)+'.'}</p>
   ${prot?'':`<p class="cue"><b>${L(...ph.eff)}</b> ${L('Breathe out on the effort.','Exhala en el esfuerzo.')}</p>`}${cueOf(e)?`<p class="cue">${esc(cueOf(e))}</p>`:''}
@@ -876,18 +897,24 @@ document.addEventListener('change',ev=>{
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(tm.on&&!tm.paused&&tLeft()<=0)tFinish();if(wantWake())wake(true)});
 $('save').addEventListener('click',()=>{
-  const pw=preg(draft.date).w,entries=[];
-  for(const it of plan().items){const e=cur(it.slot),k=it.slot+'|'+e.id,tg=target(e),sets=[];(draft.vals[k]||[]).forEach(x=>{if(x&&+x.r>0)sets.push({w:x.w===''||x.w==null?tg.w:+x.w,r:+x.r})});if(sets.length)entries.push({slot:it.slot,ex:e.id,sets,feel:draft.feel[k]||null})}
-  if(!entries.length){$('msg').textContent=L('Log at least one set first.','Registra al menos una serie primero.');return}
-  st.sessions.unshift({id:'s'+Date.now().toString(36),date:draft.date,plan:draft.plan,minutes:draft.minutes,week:pw,mode:mode(),note:draft.note||'',entries});
-  st.sessions.sort((a,b)=>b.date.localeCompare(a.date));
-  persist();
-  const saved=nice(draft.date);draft.vals={};draft.feel={};draft.note='';draft.picked=false;flash='';keep();if(focusOn)exitFocus(true);all();
-  $('bk').hidden=false;if(canSave){$('msg').dataset.keep='1';$('msg').textContent=L('Saved ','Guardado ')+saved+'.';setTimeout(()=>{delete $('msg').dataset.keep},4000)}
+  liveSave();
+  if(!draft.sid){$('msg').textContent=L('Log at least one set first.','Registra al menos una serie primero.');return}
+  const saved=nice(draft.date);draft.sid=null;draft.vals={};draft.feel={};draft.note='';draft.picked=false;flash='';keep();if(focusOn)exitFocus(true);all();
+  $('bk').hidden=false;if(canSave){$('msg').dataset.keep='1';$('msg').textContent=L('Finished and saved ','Terminada y guardada ')+saved+'.';setTimeout(()=>{delete $('msg').dataset.keep},4000)}
 });
 let deferredPrompt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;renderSettings()});
 addEventListener('appinstalled',()=>{deferredPrompt=null;renderSettings()});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+$('offl').addEventListener('click',async()=>{
+  const o=$('offinfo');
+  if(!('caches' in window)){o.textContent=L('This browser cannot store files offline.','Este navegador no puede guardar archivos sin conexión.');return}
+  $('offl').disabled=true;let n=0;o.textContent=L('Downloading… use wifi.','Descargando… usa wifi.');
+  try{const c=await caches.open('gym-img-v1');
+    for(const u of IMGS){if(!await c.match(u)){const r=await fetch(u);if(!r.ok)throw 0;await c.put(u,r)}n++;o.textContent=L('Downloading ','Descargando ')+n+'/'+IMGS.length}
+    o.textContent=L('All ','Listas las ')+IMGS.length+L(' images are saved on this phone.',' imágenes en este teléfono.')}
+  catch(e){o.textContent=L('Download stopped at ','Se detuvo en ')+n+'/'+IMGS.length+L('. Check your connection and tap again.','. Revisa tu conexión y toca de nuevo.')}
+  $('offl').disabled=false});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 renderStatic();all();
 }
