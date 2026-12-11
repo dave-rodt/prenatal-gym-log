@@ -110,6 +110,8 @@ body.focus #fhead,body.focus #fnav{max-width:640px;margin-left:auto;margin-right
 .ch .r{display:flex;gap:6px;align-items:center}
 .anim{position:relative;width:100%;max-width:320px;aspect-ratio:3/2;margin:0 auto;border-radius:10px;overflow:hidden;background:#fff}
 .anim img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.anim.sm{max-width:200px;margin:6px 0 0}
+.blk .cue{margin:4px 0}.mv{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding:10px 0}.mv .hold{color:var(--mut);font-size:14px}.mv .chip{min-width:64px;flex:none}
 .anim img+img{animation:flip 1.6s steps(1) infinite}
 @keyframes flip{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.anim img+img{animation:none}}
@@ -476,14 +478,14 @@ migrate();
 let canSave=true;
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));canSave=true}catch(e){canSave=false;$('msg').textContent=L('This browser is not letting the page save. Download a backup to keep your log.','Este navegador no deja guardar. Descarga un respaldo para conservar tu bitácora.')}};
 persist();
-let draft={plan:'U',minutes:45,date:TODAY,note:'',vals:{},feel:{},picked:false,day:TODAY};
-try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');if(d&&d.vals){draft={...draft,...d,feel:d.feel||{}};if(d.day!==TODAY){draft.date=TODAY;draft.picked=false;draft.day=TODAY;if(d.sid){draft.vals={};draft.feel={};draft.note='';draft.sid=null}}}}catch(e){}
+let draft={plan:'U',minutes:45,date:TODAY,note:'',vals:{},feel:{},wu:{},cd:{},picked:false,day:TODAY};
+try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');if(d&&d.vals){draft={...draft,...d,feel:d.feel||{}};if(d.day!==TODAY){draft.date=TODAY;draft.picked=false;draft.day=TODAY;if(d.sid){draft.vals={};draft.feel={};draft.wu={};draft.cd={};draft.note='';draft.sid=null}}}}catch(e){}
 function liveSave(){
   const entries=[];
   for(const k in draft.vals){const[slot,id]=k.split('|'),e=EX[id];if(!e)continue;const tg=target(e),sets=[];(draft.vals[k]||[]).forEach(x=>{if(x&&+x.r>0)sets.push({w:x.w===''||x.w==null?tg.w:+x.w,r:+x.r})});if(sets.length)entries.push({slot,ex:id,sets,feel:draft.feel[k]||null})}
   const s=draft.sid&&st.sessions.find(x=>x.id===draft.sid);
   if(!entries.length){if(s){st.sessions=st.sessions.filter(x=>x!==s);persist()}draft.sid=null;return}
-  const o={date:draft.date,plan:draft.plan,minutes:draft.minutes,week:preg(draft.date).w,mode:mode(),note:draft.note||'',entries};
+  const o={date:draft.date,plan:draft.plan,minutes:draft.minutes,week:preg(draft.date).w,mode:mode(),note:draft.note||'',warm:Object.keys(draft.wu||{}).filter(i=>draft.wu[i]),cool:Object.keys(draft.cd||{}).filter(i=>draft.cd[i]),entries};
   if(s)Object.assign(s,o);else{draft.sid='s'+Date.now().toString(36);st.sessions.unshift({id:draft.sid,...o})}
   st.sessions.sort((a,b)=>b.date.localeCompare(a.date));persist();
 }
@@ -669,9 +671,39 @@ function renderAlert(){
   if(flash)h+=`<div class="alert" style="border-left-color:var(--band)"><p>${esc(flash)}</p></div>`;
   $('alert').innerHTML=h;
 }
-const IMG=new Set(["goblet_box", "db_box_squat", "bw_box_squat", "leg_ext", "db_rdl", "pullthrough", "cable_kick", "band_kick", "split_sup", "step_low", "sl_abd", "abd_machine", "band_walk", "seated_curl", "calf_raise", "seated_calf", "incline_db", "machine_chest", "incline_pu", "cable_row", "db_row_bench", "pulldown", "sa_pulldown", "seated_db_ohp", "machine_ohp", "seated_lat", "cable_lat", "face_pull", "band_pa", "rev_pec", "seated_curl_db", "hammer", "cable_curl", "pushdown", "seated_oh", "pallof", "suitcase"]);
+/* warm-up and cool-down moves: tick-off only. b=block, mn/mx=pregnancy weeks */
+const MV=[
+['wu_walk','wu',0,42,'Easy walk or bike','Caminata o bici tranquila','5 min','5 min','Pace where she can still talk.','Ritmo en el que todavía pueda platicar.'],
+['wu_shoulder','wu',0,42,'Shoulder rolls','Círculos de hombros','8 forward, 8 back','8 al frente, 8 atrás','Relax the neck. Big slow circles.','Cuello relajado. Círculos grandes y lentos.'],
+['wu_cat','wu',0,42,'Cat-cow','Gato-vaca','8 slow reps','8 repeticiones lentas','Hands under shoulders, knees wide enough for the belly.','Manos bajo los hombros, rodillas separadas para dar espacio al vientre.'],
+['wu_tilt','wu',0,42,'Standing pelvic tilts','Inclinaciones de pelvis de pie','8 reps','8 repeticiones','Soft knees. Rock the pelvis forward and back. Hold a rail if needed.','Rodillas suaves. Mece la pelvis adelante y atrás. Sujétate si hace falta.'],
+['wu_hip','wu',0,33,'Hip circles, holding a wall','Círculos de cadera sujeta a la pared','6 each way, each leg','6 por lado, cada pierna','Small circles only. Keep the standing knee soft.','Solo círculos pequeños. Rodilla de apoyo suave.'],
+['wu_ankle','wu',0,42,'Ankle circles','Círculos de tobillo','10 each way, each foot','10 por lado, cada pie','Sit on a bench. Helps circulation in the legs.','Siéntate en un banco. Ayuda a la circulación de las piernas.'],
+['wu_sit','wu',0,42,'Sit to stand from a bench','Sentarse y pararse de un banco','6 reps','6 repeticiones','Bodyweight. Breathe out as you stand.','Sin peso. Exhala al pararte.'],
+['cd_walk','cd',0,42,'Slow walk','Caminata lenta','2 min','2 min','Keep moving until breathing settles. Do not stop suddenly.','Sigue en movimiento hasta que baje la respiración. No te detengas de golpe.'],
+['cd_calf','cd',0,42,'Calf stretch at a wall','Estiramiento de pantorrilla en la pared','20 to 30 s each leg','20 a 30 s cada pierna','Heel down. Can help prevent leg cramps.','Talón abajo. Puede ayudar a evitar calambres.'],
+['cd_chest','cd',0,42,'Doorway chest stretch','Estiramiento de pecho en el marco de la puerta','20 to 30 s','20 a 30 s','Forearm on the frame, elbow at or below shoulder height. Gentle.','Antebrazo en el marco, codo a la altura del hombro o más abajo. Suave.'],
+['cd_neck','cd',0,42,'Side neck stretch','Estiramiento lateral de cuello','20 s each side','20 s cada lado','Let the head tip by its own weight. No pulling.','Deja caer la cabeza por su peso. Sin jalar.'],
+['cd_side','cd',0,42,'Side bend','Inclinación lateral','5 breaths each side','5 respiraciones cada lado','Hand on hip, other arm up and over. Small range. Gives the ribs room.','Mano en la cadera, el otro brazo arriba y hacia el lado. Rango corto. Da espacio a las costillas.'],
+['cd_glute','cd',0,36,'Seated figure-four','Figura cuatro sentada','20 to 30 s each side','20 a 30 s cada lado','Sit tall on a chair, ankle on the opposite knee. Do not push the knee down.','Siéntate derecha en una silla, tobillo sobre la rodilla contraria. No empujes la rodilla.'],
+['cd_ham','cd',0,33,'Hamstring stretch, heel on a low step','Estiramiento femoral, talón en un escalón bajo','20 s each leg','20 s cada pierna','Back flat, small hinge. Stop at the first mild pull.','Espalda recta, inclinación pequeña. Detente en el primer jalón leve.'],
+['cd_child','cd',0,42,"Child's pose, knees wide",'Postura del niño, rodillas separadas','5 slow breaths','5 respiraciones lentas','Knees wide so the belly has room. Get up slowly. Skip it if it pinches or you feel dizzy.','Rodillas separadas para dar espacio al vientre. Levántate despacio. Omítela si pellizca o te mareas.'],
+['cd_breath','cd',0,42,'Slow breathing','Respiración lenta','6 breaths','6 respiraciones','Seated or on your side. In through the nose, long breath out.','Sentada o de lado. Inhala por la nariz, exhala largo.']
+].map(([id,b,mn,mx,ne,ns,he,hs,ce,cs])=>({id,b,mn,mx,ne,ns,he,hs,ce,cs}));
+const moves=b=>MV.filter(m=>m.b===b&&m.mn<=curW()&&m.mx>=curW());
+const blkDone=b=>{const m=moves(b);return m.length>0&&m.every(x=>(draft[b]||{})[x.id])};
+function block(b){
+  const m=moves(b),dn=m.filter(x=>(draft[b]||{})[x.id]).length;
+  const ti=b==='wu'?L('Warm-up','Calentamiento'):L('Cool-down','Enfriamiento'),sub=b==='wu'?L('about 5 to 8 min','unos 5 a 8 min'):L('about 5 min','unos 5 min');
+  return`<article class="card blk"><div class="ch"><span>${ti} · ${sub}</span><span>${dn}/${m.length}</span></div>
+  <p class="cue">${b==='wu'?L('Easy and smooth. Stop any move that hurts.','Fácil y suave. Detente si algo duele.'):L('Stretch to a mild pull only. Joints are looser in pregnancy, so stay short of the end of the range.','Estira solo hasta un jalón leve. Las articulaciones están más flojas en el embarazo: no llegues al final del rango.')}</p>
+  ${m.map(x=>`<div class="mv"><div><b>${esc(nm(x))}</b> <span class="hold">${esc(L(x.he,x.hs))}</span><p class="cue">${esc(cueOf(x))}</p>${pic(x)}</div><button class="chip" data-mv="${b}|${x.id}" aria-pressed="${!!(draft[b]||{})[x.id]}">${(draft[b]||{})[x.id]?'✓':L('Done','Hecho')}</button></div>`).join('')}
+  </article>`}
+const steps=()=>[{b:'wu'},...plan().items,{b:'cd'}];
+const stepDone=s=>s.b?blkDone(s.b):allDone(s);
+const IMG=new Set(["goblet_box", "db_box_squat", "bw_box_squat", "leg_ext", "db_rdl", "pullthrough", "cable_kick", "band_kick", "split_sup", "step_low", "sl_abd", "abd_machine", "band_walk", "seated_curl", "calf_raise", "seated_calf", "incline_db", "machine_chest", "incline_pu", "cable_row", "db_row_bench", "pulldown", "sa_pulldown", "seated_db_ohp", "machine_ohp", "seated_lat", "cable_lat", "face_pull", "band_pa", "rev_pec", "seated_curl_db", "hammer", "cable_curl", "pushdown", "seated_oh", "pallof", "suitcase", "wu_shoulder", "wu_cat", "wu_tilt", "wu_hip", "cd_calf", "cd_neck", "cd_side", "cd_child"]);
 const IMGS=[...IMG].flatMap(i=>[0,1].map(n=>'img/'+i+'-'+n+'.jpg'));
-const pic=e=>IMG.has(e.id)?`<div class="anim"><img src="img/${e.id}-0.jpg" alt="${esc(nm(e))}" loading="lazy"><img src="img/${e.id}-1.jpg" alt="" loading="lazy"></div>`:'';
+const pic=e=>IMG.has(e.id)?`<div class="anim${e.b?' sm':''}"><img src="img/${e.id}-0.jpg" alt="${esc(nm(e))}" loading="lazy"><img src="img/${e.id}-1.jpg" alt="" loading="lazy"></div>`:'';
 const demoUrl=e=>'https://www.youtube.com/results?search_query='+encodeURIComponent(LANG==='es'?e.ns+' embarazo':e.ne+' pregnancy');
 function stepper(f,k,j,val,ph,lab){return`<div class="stp"><button class="sb" data-step="${f}" data-k="${esc(k)}" data-i="${j}" data-d="-1" aria-label="${lab} −">−</button><input inputmode="${f==='w'?'decimal':'numeric'}" type="number" step="${f==='w'?'0.5':'1'}" data-k="${esc(k)}" data-i="${j}" data-f="${f}" value="${esc(val??'')}" placeholder="${esc(ph)}" aria-label="${lab}"><button class="sb" data-step="${f}" data-k="${esc(k)}" data-i="${j}" data-d="1" aria-label="${lab} +">+</button></div>`}
 function card(it,i){
@@ -714,12 +746,12 @@ function renderCards(){
   const items=plan().items;
   if(focusOn){
     if(!items.length){exitFocus(true);return}
-    fIdx=Math.max(0,Math.min(fIdx,items.length-1));
-    $('cards').innerHTML=card(items[fIdx],fIdx);
-    $('fpos').textContent=L(`Exercise ${fIdx+1} of ${items.length}`,`Ejercicio ${fIdx+1} de ${items.length}`);
+    const S=steps(),sp=S[fIdx=Math.max(0,Math.min(fIdx,S.length-1))];
+    $('cards').innerHTML=sp.b?block(sp.b):card(sp,fIdx-1);
+    $('fpos').textContent=sp.b?(sp.b==='wu'?L('Warm-up','Calentamiento'):L('Cool-down','Enfriamiento')):L(`Exercise ${fIdx} of ${items.length}`,`Ejercicio ${fIdx} de ${items.length}`);
     $('fprev').disabled=fIdx===0;
-    $('fnext').textContent=fIdx===items.length-1?L('Finish','Terminar'):L('Next','Siguiente');
-  }else $('cards').innerHTML=items.map(card).join('');
+    $('fnext').textContent=fIdx===S.length-1?L('Finish','Terminar'):L('Next','Siguiente');
+  }else $('cards').innerHTML=block('wu')+items.map(card).join('')+block('cd');
   if(!$('msg').dataset.keep)$('msg').textContent=L('✓ logs a set; blank boxes take the target.','✓ registra la serie; las casillas vacías toman el objetivo.');
 }
 function renderPlan(){
@@ -796,9 +828,9 @@ function all(){renderTop();renderHero();renderTabs();renderCheck();renderCardio(
 let wl=null;
 async function wake(on){try{if(on&&!wl&&'wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!on&&wl){const x=wl;wl=null;await x.release()}}catch(e){}}
 const wantWake=()=>focusOn||tm.on;
-function startFocus(){const items=plan().items;if(!items.length)return;const first=items.findIndex(it=>!allDone(it));fIdx=first<0?0:first;focusOn=true;document.body.classList.add('focus');renderCards();scrollTo(0,0);wake(true)}
+function startFocus(){const items=plan().items;if(!items.length)return;const first=steps().findIndex(x=>!stepDone(x));fIdx=first<0?0:first;focusOn=true;document.body.classList.add('focus');renderCards();scrollTo(0,0);wake(true)}
 function exitFocus(silent){focusOn=false;document.body.classList.remove('focus');wake(wantWake());if(!silent){renderCards();$('cards').scrollIntoView({block:'start'})}}
-function advance(){const items=plan().items;if(focusOn&&items[fIdx]&&allDone(items[fIdx])&&fIdx<items.length-1){fIdx++;renderCards();scrollTo(0,0)}}
+function advance(){const S=steps();if(focusOn&&S[fIdx]&&stepDone(S[fIdx])&&fIdx<S.length-1){fIdx++;renderCards();scrollTo(0,0)}}
 
 /* rest timer */
 function restFor(slot){const big=['squat','hinge','single','hpress','hrow','vpull','vpress'].includes(slot),base=PROT.has(slot)?30:big?90:60;return base+(curP()>=3&&!PROT.has(slot)?30:0)}
@@ -853,6 +885,7 @@ document.addEventListener('click',ev=>{
   else if(d.min){draft.minutes=+d.min;keep();all()}
   else if(d.open){open=open===d.open?null:d.open;renderCards()}
   else if(d.swap){st.swaps={...st.swaps,[d.slot]:d.swap};persist();renderTop();renderCards()}
+  else if(d.mv){const[bk,id]=d.mv.split('|');draft[bk]=draft[bk]||{};draft[bk][id]=!draft[bk][id];keep();renderCards();advance()}
   else if(d.add){const v=draft.vals[d.add]||(draft.vals[d.add]=[]);v.length=Math.max(v.length,+d.n);v.push({});keep();renderCards()}
   else if(d.step){const k=d.k,j=+d.i,[,id]=k.split('|'),e=EX[id],tg=target(e),inp=b.parentNode.querySelector('input');
     const base=d.step==='w'?(tg.w??0):tg.r,stepv=d.step==='w'?(e.inc||1):(e.u==='sec'?5:1);
@@ -866,7 +899,7 @@ document.addEventListener('click',ev=>{
   else if(b.id==='fstart')startFocus();
   else if(b.id==='fexit')exitFocus();
   else if(b.id==='fprev'){fIdx--;renderCards();scrollTo(0,0)}
-  else if(b.id==='fnext'){const n=plan().items.length;if(fIdx>=n-1){exitFocus(true);$('note').focus();$('msg').dataset.keep='';$('msg').textContent=L('All done. Add a note if you like, then Save.','Todo listo. Agrega una nota si quieres y luego Guardar.')}else{fIdx++;renderCards();scrollTo(0,0)}}
+  else if(b.id==='fnext'){const n=steps().length;if(fIdx>=n-1){exitFocus(true);$('note').focus();$('msg').dataset.keep='';$('msg').textContent=L('All done. Add a note if you like, then Save.','Todo listo. Agrega una nota si quieres y luego Guardar.')}else{fIdx++;renderCards();scrollTo(0,0)}}
   else if(d.del){if(b.dataset.armed){st.sessions=st.sessions.filter(s=>s.id!==d.del);persist();all()}else{b.dataset.armed=1;b.textContent=L('Tap again to delete','Toca de nuevo para borrar');setTimeout(()=>{if(b.isConnected){b.textContent=L('Delete','Borrar');delete b.dataset.armed}},3000)}}
   else if(b.id==='export'||b.id==='bk')backup();
   else if(b.id==='install'&&deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.finally(()=>{deferredPrompt=null;renderSettings()})}
@@ -899,7 +932,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(t
 $('save').addEventListener('click',()=>{
   liveSave();
   if(!draft.sid){$('msg').textContent=L('Log at least one set first.','Registra al menos una serie primero.');return}
-  const saved=nice(draft.date);draft.sid=null;draft.vals={};draft.feel={};draft.note='';draft.picked=false;flash='';keep();if(focusOn)exitFocus(true);all();
+  const saved=nice(draft.date);draft.sid=null;draft.vals={};draft.feel={};draft.wu={};draft.cd={};draft.note='';draft.picked=false;flash='';keep();if(focusOn)exitFocus(true);all();
   $('bk').hidden=false;if(canSave){$('msg').dataset.keep='1';$('msg').textContent=L('Finished and saved ','Terminada y guardada ')+saved+'.';setTimeout(()=>{delete $('msg').dataset.keep},4000)}
 });
 let deferredPrompt=null;
