@@ -317,7 +317,7 @@ details.hx summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:36p
     <p><b>Healthy pregnancy first.</b> The goal is to stay strong, ease back pain and feel good, not to set records. Every exercise here is one commonly recommended in pregnancy; anything doubtful was left out.</p>
     <p><b>Week aware.</b> Counted from 18 weeks on 4 December 2026 (change it in Settings). Low step-ups end after week 27, split squats and Romanian deadlifts after week 33, suitcase carries after 36, pull-throughs after 40. From week 28 sessions also end with pelvic floor release breathing, practice for letting go during birth.</p>
     <p><b>Six options.</b> Upper, Lower, Full body, Push, Pull or Rest. Push pairs chest, shoulders and triceps with squats; Pull pairs back and biceps with hips and hamstrings.</p>
-    <p><b>Suggest rest or workout.</b> Set a day to Suggest and the app decides: 3 workouts a week until week 33, 2 after, no more than two in a row, at least 2 rest days, never the same session two days running. A check-in that says rest turns today into rest.</p>
+    <p><b>Suggest rest or workout.</b> Set a day to Suggest and the app decides: 3 workouts a week until week 33, 2 after, no more than two in a row, at least 2 rest days, never the same session two days running. It counts the sessions she actually logged, including last weekend's. A check-in that says rest turns today into rest.</p>
     <p><b>Breathing and pelvic floor every session.</b> Each gym day opens with breathing and a gentle pelvic floor lift. Never cut for time.</p>
     <p><b>Effort.</b> Stop with 2 to 3 reps left in the second trimester, 3 or more in the third. She should be able to talk in short sentences. Never to failure.</p>
     <p><b>Breathe out on the effort.</b> No breath holding or bearing down. If she has to hold her breath to finish a rep, the weight is too heavy.</p>
@@ -336,7 +336,7 @@ details.hx summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:36p
     <p><b>Primero, un embarazo sano.</b> La meta es mantenerse fuerte, aliviar el dolor de espalda y sentirse bien, no romper récords. Todos los ejercicios son de los que se recomiendan comúnmente en el embarazo; lo dudoso se dejó fuera.</p>
     <p><b>Según la semana.</b> Se cuenta desde 18 semanas el 4 de diciembre de 2026 (cámbialo en Ajustes). La subida a escalón bajo termina después de la semana 27, la sentadilla dividida y el peso muerto rumano después de la 33, la caminata con maleta después de la 36 y el pull-through después de la 40. Desde la semana 28 las sesiones terminan con respiración para relajar el piso pélvico, práctica para soltar durante el parto.</p>
     <p><b>Seis opciones.</b> Tren superior, tren inferior, cuerpo completo, empuje, jalón o descanso. Empuje junta pecho, hombros y tríceps con sentadillas; jalón junta espalda y bíceps con cadera e isquiotibiales.</p>
-    <p><b>Sugerir descanso o entrenamiento.</b> Pon un día en Sugerir y la app decide: 3 entrenamientos por semana hasta la semana 33 y 2 después, no más de dos seguidos, al menos 2 días de descanso y nunca la misma sesión dos días seguidos. Si la revisión dice descansar, hoy se vuelve descanso.</p>
+    <p><b>Sugerir descanso o entrenamiento.</b> Pon un día en Sugerir y la app decide: 3 entrenamientos por semana hasta la semana 33 y 2 después, no más de dos seguidos, al menos 2 días de descanso y nunca la misma sesión dos días seguidos. Cuenta las sesiones que de verdad registró, incluidas las del fin de semana anterior. Si la revisión dice descansar, hoy se vuelve descanso.</p>
     <p><b>Respiración y piso pélvico en cada sesión.</b> Cada día de gimnasio empieza con respiración y una elevación suave del piso pélvico. Nunca se recorta por tiempo.</p>
     <p><b>Esfuerzo.</b> Detente con 2 o 3 repeticiones de sobra en el segundo trimestre y 3 o más en el tercero. Debe poder hablar en frases cortas. Nunca al fallo.</p>
     <p><b>Exhala en el esfuerzo.</b> Sin aguantar la respiración ni pujar. Si tiene que aguantar la respiración para terminar una repetición, el peso es demasiado.</p>
@@ -567,21 +567,24 @@ const allDone=it=>{const k=keyOf(it);return !!k&&(draft.vals[k]||[]).filter(x=>x
 
 /* week suggestions */
 const isG=a=>!!a&&a!=='R'&&a!=='S';
+const logOf=d=>st.sessions.find(s=>s.date===d&&s.plan!=='R');
+/* what was logged always beats what was planned; prior = the Saturday and Sunday before this week */
 function solve(ws){
+  const pd=[addD(ws,-2),addD(ws,-1)],pa=pd[1]>=TODAY?solve(addD(ws,-7)).A:{},prior=pd.map(d=>pa[d]||logOf(d)?.plan||'R');
   const days=week7(ws),target=preg(days[3]).w<34?3:2,why={},sug=new Set(),A={},sd=[];
-  const logged=d=>st.sessions.find(s=>s.date===d&&s.plan!=='R');
-  days.forEach(d=>{const a=st.weeks[d]||'';
-    if(a!=='S'){A[d]=a;return}
-    sug.add(d);
-    if(d<TODAY){const l=logged(d);A[d]=l?l.plan:'R';why[d]=l?L('Done.','Hecho.'):L('Rested.','Descansó.');return}
+  days.forEach(d=>{const a=st.weeks[d]||'',l=d<=TODAY&&logOf(d);
+    if(a==='S')sug.add(d);
+    if(l){A[d]=l.plan;why[d]=L('Done.','Hecho.');return}
+    if(a!=='S'){A[d]=d<TODAY&&isG(a)?'R':a;return}
+    if(d<TODAY){A[d]='R';why[d]=L('Rested.','Descansó.');return}
     const r=ready(d).lvl;
     if(d===TODAY&&(r==='rest'||r==='stop')){A[d]='R';why[d]=r==='stop'?L('A warning sign was ticked: no training today.','Se marcó una señal de alarma: hoy no se entrena.'):L('The check-in points to rest today.','La revisión indica descansar hoy.');return}
     sd.push(d)});
   let best=null;
   for(let m=0;m<1<<sd.length;m++){
     const B={...A};sd.forEach((d,i)=>B[d]=(m>>i)&1?'G':'R');
-    const on=days.map(d=>isG(B[d])),G=on.filter(Boolean).length;let sc=-4*Math.abs(G-target),run=0;
-    on.forEach((o,i)=>{run=o?run+1:0;if(o&&i&&on[i-1])sc-=3;if(run===3)sc-=10});
+    const on=days.map(d=>isG(B[d])),G=on.filter(Boolean).length;let sc=-4*Math.abs(G-target),run=isG(prior[1])?isG(prior[0])?2:1:0;
+    on.forEach((o,i)=>{run=o?run+1:0;if(o&&(i?on[i-1]:isG(prior[1])))sc-=3;if(run===3)sc-=10});
     if(7-G<2)sc-=10;
     if(!best||sc>best.sc)best={sc,B};
   }
@@ -589,18 +592,18 @@ function solve(ws){
   const G=days.filter(d=>isG(A[d])).length;
   const k2={L:['Lower body is due this week.','Toca tren inferior esta semana.'],U:['Upper body is due this week.','Toca tren superior esta semana.'],F:['Covers what the other days miss.','Cubre lo que faltó en los otros días.'],P:['Pushing day to balance the week.','Día de empuje para equilibrar la semana.'],Q:['Pulling day to balance the week.','Día de jalón para equilibrar la semana.']};
   days.forEach((d,i)=>{if(A[d]!=='G')return;
-    const nb=[days[i-1],days[i+1]].filter(Boolean).map(x=>A[x]);
+    const nb=[i?A[days[i-1]]:prior[1],A[days[i+1]]];
     const has=k=>days.some(x=>A[x]===k),lowerIn=['L','F','P','Q'].some(has),upperIn=['U','F','P','Q'].some(has);
     let bestT='F',bs=-1e9;
     (G===1?['F']:['L','U','F','Q','P']).forEach((k,j)=>{let sc=-j*.1;if(nb.includes(k))sc-=10;if(!has(k))sc+=2;if(k==='L'&&!lowerIn)sc+=4;if(k==='U'&&!upperIn)sc+=4;if(sc>bs){bs=sc;bestT=k}});
     A[d]=bestT;
-    const prev=days[i-1]?A[days[i-1]]:'R',n=days.filter(x=>x<=d&&isG(A[x])).length;
+    const prev=i?A[days[i-1]]:prior[1],n=days.filter(x=>x<=d&&isG(A[x])).length;
     why[d]=L('Workout '+n+' this week','Entrenamiento '+n+' de la semana')+(!isG(prev)?L(', fresh after a rest day',', descansada tras un día libre'):'')+'. '+(G===1?L('The only gym day so far, so everything in one.','El único día de gimnasio por ahora, así que todo en uno.'):L(...k2[bestT]));
   });
   days.forEach((d,i)=>{if(!sug.has(d)||why[d])return;
-    const prev=days[i-1]?A[days[i-1]]:'';const rest=days.filter(x=>!isG(A[x])).length;
+    const prev=i?A[days[i-1]]:prior[1];const rest=days.filter(x=>!isG(A[x])).length;
     A[d]='R';why[d]=isG(prev)?L('Recovery after ','Recuperación después de ')+tn(prev).toLowerCase()+'.':L('Keeps '+rest+' rest days this week; '+G+' workouts is enough.','Deja '+rest+' días de descanso esta semana; '+G+' entrenamientos bastan.')});
-  return{A,why,sug,target};
+  return{A,why,sug,target,prior};
 }
 
 function weekTot(ws){const we=addD(ws,6),tot={};Object.keys(GROUPS).forEach(g=>tot[g]=0);let n=0,minutes=0,cardio=0;
@@ -637,9 +640,9 @@ function renderTabs(){
   $('savebar').hidden=$('saverow').hidden&&!tm.on;
 }
 function renderTop(){
-  const sol=solve(monOf(draft.date)),planned=sol.A[draft.date]||'';
+  const sol=solve(monOf(draft.date)),lg=logOf(draft.date),raw=st.weeks[draft.date],planned=!lg&&isG(raw)?raw:sol.A[draft.date]||'';
   if(planned&&!draft.picked)draft.plan=planned;
-  if(planned){$('rec').textContent=(sol.sug.has(draft.date)?L('Suggested for ','Sugerido para '):L('Planned for ','Planeado para '))+nice(draft.date)+': '+(planned==='R'?L('rest','descanso'):tn(planned))+'. '+(sol.why[draft.date]||'');$('rec').hidden=false}else $('rec').hidden=true;
+  if(planned){$('rec').textContent=(lg&&draft.date<=TODAY?L('Logged on ','Registrado el '):sol.sug.has(draft.date)?L('Suggested for ','Sugerido para '):L('Planned for ','Planeado para '))+nice(draft.date)+': '+(planned==='R'?L('rest','descanso'):tn(planned))+'. '+(sol.why[draft.date]||'');$('rec').hidden=false}else $('rec').hidden=true;
   $('sugday').hidden=st.weeks[draft.date]==='S';
   [...$('tpl').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.plan===draft.plan));
   [...$('mins').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.min===draft.minutes));
@@ -756,17 +759,17 @@ function renderCards(){
 }
 function renderPlan(){
   if(!wk)wk=monOf(draft.date);
-  const days=week7(wk),sol=solve(wk),A=d=>sol.A[d]||'',logged=d=>st.sessions.some(s=>s.date===d&&s.plan!=='R');
+  const days=week7(wk),sol=solve(wk),A=d=>sol.A[d]||'';
   const ACTS=[['',L('Open','Libre')],['S',L('Suggest','Sugerir')],...Object.keys(T).map(k=>[k,tn(k)])];
   $('prange').textContent=short(days[0])+' – '+short(days[6])+' · '+L('week ','semana ')+preg(days[0]).w+'–'+preg(days[6]).w;
   const gym=days.filter(d=>isG(A(d)));
   $('ptitle').textContent=gym.length?gym.length+L(gym.length>1?' gym days: ':' gym day: ',gym.length>1?' días de gimnasio: ':' día de gimnasio: ')+gym.map(d=>tn(A(d))).join(', '):L('Plan the week','Planea la semana');
   $('days').innerHTML=days.map(d=>{const a=A(d),raw=st.weeks[d]||'',sg=sol.sug.has(d);
-    const third=isG(a)?(logged(d)?`<span class="done-t">✓ ${L('Logged','Registrado')}</span>`:d<TODAY?`<span class="miss">${L('Missed','No se hizo')}</span>`:`<button class="use" data-use="${d}" data-t="${a}">${L('Open ','Abrir ')+tn(a)}</button>`):`<span class="rst">${a==='R'?(sg?L('Suggested rest','Descanso sugerido'):L('Recover','Recuperar')):''}</span>`;
+    const third=d<TODAY&&isG(raw)&&!logOf(d)?`<span class="miss">${L('Missed','No se hizo')}</span>`:isG(a)?(logOf(d)?`<span class="done-t">✓ ${L('Logged','Registrado')}: ${tn(a)}</span>`:`<button class="use" data-use="${d}" data-t="${a}">${L('Open ','Abrir ')+tn(a)}</button>`):`<span class="rst">${a==='R'?(sg?L('Suggested rest','Descanso sugerido'):L('Recover','Recuperar')):''}</span>`;
     return`<div class="day${d===TODAY?' today':''}${sg?' sug':''}"><div class="dn"><span>${short(d)}</span><small>${L('wk ','sem ')+preg(d).w}</small></div><select data-day="${d}" aria-label="${short(d)}">${ACTS.map(([v,l])=>`<option value="${v}"${v===raw?' selected':''}>${l}</option>`).join('')}</select><div>${third}</div>${sg&&sol.why[d]?`<p class="why">${esc(sol.why[d])}</p>`:''}</div>`}).join('');
   const acts=days.map(A),G=gym.length,openN=acts.filter(a=>!a).length,warn=[];
-  let run=0,best=0;acts.forEach(a=>{run=isG(a)?run+1:0;best=Math.max(best,run)});
-  for(let i=1;i<7;i++)if(isG(acts[i])&&acts[i]===acts[i-1])warn.push(L('the same '+tn(acts[i])+' session two days running','la misma sesión de '+tn(acts[i]).toLowerCase()+' dos días seguidos'));
+  const seq=[...sol.prior,...acts];let run=0,best=0;seq.forEach(a=>{run=isG(a)?run+1:0;best=Math.max(best,run)});
+  for(let i=2;i<9;i++)if(isG(seq[i])&&seq[i]===seq[i-1])warn.push(L('the same '+tn(seq[i])+' session two days running','la misma sesión de '+tn(seq[i]).toLowerCase()+' dos días seguidos'));
   if(best>=3)warn.push(L(best+' gym days in a row',best+' días de gimnasio seguidos'));
   if(G>4)warn.push(L('more than 4 gym days','más de 4 días de gimnasio'));
   if(7-G<2)warn.push(L('fewer than 2 rest days','menos de 2 días de descanso'));
